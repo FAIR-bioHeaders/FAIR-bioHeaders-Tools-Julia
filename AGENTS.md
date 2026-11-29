@@ -214,5 +214,5 @@ Project routing and completion: see [`docs/PROJECT-ROUTING.md`](https://github.c
 Fetch before asserting; checkouts lag in both directions. Plain technical prose in
 branch/commit/PR text. Never invent a digest, version, DOI, license string or test
 count; report failures verbatim. Never push directly to main. Conditional PR
-merges are performed only by a human maintainer (agents never merge, per the human-only merges section above). Tags, releases and
+merges are performed only by a human maintainer (agents may merge only under docs/AGENT-MERGE-POLICY.md). Tags, releases and
 Julia registry submission remain separate maintainer actions.
