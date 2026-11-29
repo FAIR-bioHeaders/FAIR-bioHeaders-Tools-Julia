@@ -129,13 +129,16 @@ runs without Python).
 
 ## Native language and dependency boundary
 
-This repository uses **Rust and Julia** for implementation, tests and executable
-CI validation logic. Native Julia libraries and standard Julia build/test/package
-tools are permitted. The shared Rust core and its Rust dependencies are permitted
-where required. GitHub Actions workflow YAML and ordinary runner/shell
-orchestration are permitted, but test harnesses, conformance runners, packaging
-checks and executable repository validation should use native Julia or shared
-Rust tooling.
+The native toolchain for this repository is **Rust and Julia** for implementation,
+tests and executable CI validation logic. Julia is the current implementation,
+test and CI-validation language; no Rust code exists in this tree today. Native
+Julia libraries and standard Julia build/test/package tools are permitted. The
+shared Rust core and its Rust dependencies are permitted where required. GitHub
+Actions workflow YAML and ordinary runner/shell orchestration are permitted, but
+test harnesses, conformance runners, packaging checks and executable repository
+validation should use native Julia or shared Rust tooling. When Rust code is
+added, the acceptance job's native guard (which currently rejects a root-level
+`Cargo.toml`) must be updated deliberately and in a dated, reviewed change.
 
 Building, running and testing this repository must not require Python or another
 unrelated language runtime merely to support its infrastructure. Authoritative
@@ -148,17 +151,25 @@ dependency before introducing it, and record the justification in the relevant
 issue/PR.
 
 **Current compliance (documentation-only observation; this change does not remove
-gaps):** primary acceptance CI is native Julia (no Python setup in the acceptance
-job; the job includes a guard against Python bridge/process usage in `src/` and
-`test/runtests.jl`). Observed cross-language runtime dependencies exist in
-supplemental/reference paths: the `reference` CI job uses `actions/setup-python`
-and installs `fair-bioheaders==0.12.0`; `scripts/check_bundled_schemas.py` and
+gaps):** primary acceptance CI (`ci.yml` `test` job) is native Julia (no Python
+setup in the acceptance job; the job includes a guard against Python bridge/process
+usage in `src/` and `test/runtests.jl`). Observed cross-language runtime
+dependencies exist in supplemental/reference and control paths: the `ci.yml`
+`differential` job uses `actions/setup-python` and installs
+`fair-bioheaders==0.12.0` (`continue-on-error: true`), and
+`scripts/check_bundled_schemas.py` and
 `scripts/differential/{gen_cases.py,py_yaml.py,compare_yaml.py}` use Python.
-These are currently supplemental/reference evidence, not primary acceptance.
-Bounded follow-up: keep supplemental Python differentials optional/non-blocking
-and not required for building, running or testing the repository; if maintainers
-want full boundary compliance for all CI jobs, replace or isolate them behind an
-explicitly optional, non-required native Julia/Rust path.
+`.github/workflows/declared-references.yml` also uses Python on
+`pull_request`/`push`: the `controls` job (no `continue-on-error`) runs
+`python3 scripts/check_reference_controls.py` and `python3 -m unittest discover -s
+.checker/tests -p test_references.py -v`; the `advisory` job
+(`continue-on-error: true`, schedule/dispatch) runs
+`python3 scripts/audit_declared_references.py`. Bounded follow-up: keep
+supplemental Python differentials optional/non-blocking and not required for
+building, running or testing the repository; for full boundary compliance, replace
+or isolate these Python paths (including the blocking `controls` job) behind an
+explicitly optional, non-required native Julia/Rust path or native equivalent,
+with the change reviewed and dated.
 
 ## Licensing
 
