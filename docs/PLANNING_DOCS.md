@@ -21,7 +21,7 @@ Every public function will have a detailed Julia docstring.
 - **Function Coverage**:
     - **Header Handling**: `read_fhr_header`, `read_fhr_file`, `scan_header`, `header_block`, `checksum_line`.
     - **Verification**: `verify_file`, `validate_record`, `header_checksum`, `checksum_value`.
-    - **Metadata Access**: `metadata_of`.
+    - **Metadata Access**: `metadata_of`, `select_records`.
     - **Checksums**: `header_checksum`, `checksum_value`.
     - **Contracts**: `bundled_contracts`, `select_contract`, `supported`.
     - **Draft Lane**: `load_draft`, `verify_draft_bytes`, `check_suite_pin`.
