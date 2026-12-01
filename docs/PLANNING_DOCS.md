@@ -57,13 +57,16 @@ For every exported name document: signature/types, semantics, return/value shape
 
 ### 4.1 Native Julia Acceptance
 
-- Primary acceptance is Julia-native: `Pkg.test`, doctests/documenter checks if adopted, and installed-package behavior in the required environment.
-- Do not treat Rust-only or foreign-driver tests as primary Julia acceptance. Supplemental cross-language checks, if any, are separately named and non-substituting.
+- Primary acceptance is Julia-native through the actual installed package and real binding: `Pkg.test`, doctests/documenter checks if adopted, and installed-package behavior in the required environment.
+- Do not treat Rust-only or foreign-driver tests as primary Julia acceptance. Supplemental cross-language/reference differential jobs, if any, are separately named, non-substituting, and not required for primary Julia acceptance.
 - Validate against pinned shared conformance vectors/fixtures where applicable, with provenance and receipt guards.
 
-### 4.2 Verification Guards
+### 4.2 Verification Guards (fail-closed)
 
-- Fixture/provenance and assertion/count/receipt/missing-test guards.
+- Fixture/provenance guards: Julia-native digest/pin verification of inputs/fixtures before acceptance claims.
+- Assertion/count/receipt guards: record expected and executed assertion/test counts; zero/missing/skipped required suites fail acceptance.
+- Missing-test guards: absent required test files/suites/vectors are failures, not passes.
+- Installed-artifact/binding identity: record the actual installed package version/path and any binding/artifact identity used for acceptance.
 - Proposed examples are not executed evidence until run and recorded.
 - Link/docstring/reference correctness checks as adopted.
 
@@ -71,8 +74,22 @@ For every exported name document: signature/types, semantics, return/value shape
 
 This plan provides prerequisite documentation evidence for [#23](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Tools-Julia/issues/23) but does not publish/register. Before General registration claims: complete API doc coverage, validated examples, installation/dependency docs, and versioned evidence for the exact candidate.
 
-## 6. Ownership and Handoff
+## 6. Ownership, Maintenance, and Handoff
 
-- Owner for implementation PR(s): assign in #22 before implementation starts.
-- Keep docs versioned with package source; avoid duplicating normative schema text from Specification.
-- Any future Rust-core/C-ABI migration requires updating architecture/installation/support docs with evidence; do not pre-announce unavailable backends.
+- **Ownership/versioning:** assign documentation owner in #22 before implementation starts. Keep docs versioned with package source; define maintained docstring/reference source and regeneration/rendering process.
+- **Support/behavior docs:** cover supported Julia/platform/core/contracts, clean install vs source development, raw bytes/strings, exact-number preservation, buffer/handle/resource cleanup as applicable to current pure-Julia implementation, and explicit not_checked/unsupported outcome semantics.
+- **Troubleshooting/operations:** include upgrade/rollback, installation/troubleshooting, and artifact/ABI failure guidance only when/if a C-ABI/JLL artifact path exists; until then document current pure-Julia failure modes and clearly label future C-ABI guidance as not present.
+- **Consumer boundaries:** retain consumer-specific unsupported profiles and do not lower Julia 1.12 runtime floor merely because one digest dependency is removed.
+- **Links:** prerequisite artifacts [#20](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Tools-Julia/issues/20), [#21](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Tools-Julia/issues/21); General registration planning [#23](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Tools-Julia/issues/23).
+
+## 7. #22 Criterion-to-section checklist
+
+| #22 acceptance criterion | Plan section | Planned evidence / artifact |
+| --- | --- | --- |
+| Inventory public docstrings/README/capability/support/examples; maintained Julia documentation source; reference coverage; rendering approach. | §1, §2.1, §6 | Export inventory (67 names), docstring coverage map, Documenter/adoption decision. |
+| Supported Julia/platform/core/ABI/contracts, clean install vs source development, C ABI/JLL artifacts, public results/exceptions/warnings/not_checked, raw bytes/strings, exact numbers, buffer/handle lifetime. | §2.1, §2.2, §3, §6 | API docs, install guide, current pure-Julia boundary + future C-ABI labeled as not present. |
+| FH semantics Rust-owned? **Current package is pure Julia**; retain historical support profiles and unsupported cases; do not lower runtime floor. | §3, §6 | Architecture statement, runtime-floor/support-boundary docs. |
+| Examples through clean installed package and actual binding, including valid/tampered/unsupported inputs, artifact/ABI failures, errors and safe resource cleanup; distinguish proposed from tested examples. | §2.3, §4 | Installed-package examples, NOT_RUN/proposed labels, receipts. |
+| Julia-native doc/example/doctest and primary CI acceptance with installed artifacts, fixture/provenance and assertion/count/receipt/missing-test guards. Foreign/Rust-only drivers cannot replace Julia acceptance. | §4.1, §4.2 | Pkg.test/doctest logs, guard outputs, installed identity. |
+| Link/docstring/reference correctness, user installation/troubleshooting/upgrade/rollback guidance, versioned documentation artifacts and documentation maintenance owner. | §4.2, §5, §6 | Link/doc checks, owner assignment, versioned docs. |
+| Docs evidence needed for General registration plan without publishing docs/tags/package now. | §5, §6 | #23 evidence checklist. |
