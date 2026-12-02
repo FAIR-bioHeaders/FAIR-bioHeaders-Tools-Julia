@@ -1,74 +1,79 @@
 # Julia Documentation Plan: FAIRBioHeaders.jl
 
-This document outlines the plan for API and user documentation for the `FAIRBioHeaders.jl` wrapper.
+This document outlines the plan for API and user documentation for the `FAIRBioHeaders.jl` package.
 
-## 1. Current State and Architecture Transition
-The package is currently implemented as pure Julia.
+## 1. Architecture and Transition State
+The package is currently implemented as **pure Julia**. It provides high-performance parsing and validation of FAIR-bioHeaders metadata using native Julia logic.
 
-**Project 14 (Rust Migration) Transition**:
-This plan describes the documentation requirements for the *future* Rust-backed version of the package, where Julia serves as a thin wrapper via the C ABI and all FH semantics are delegated to the Rust core. Until the cutover is complete and verified, the current build is considered "pre-cutover." Documentation for the current native Julia implementation is maintained as a baseline.
+**Project 14 (Rust Migration) Roadmap**:
+This plan serves as the baseline for the current native implementation and defines the documentation requirements for the future Rust-backed version.
+- **Current**: Pure Julia implementation.
+- **Future**: A thin Julia wrapper around a Rust core via the C ABI (ABI 0.3).
+- **Transition**: Documentation for the future version will explicitly detail the C ABI boundary, JLL artifact dependencies, and the shift in ownership of the FH semantics from Julia to Rust.
 
-## 2. Inventory of Existing Documentation
-- **README.md**: Basic package overview.
-- **docs/CAPABILITY.md**: Technical support matrix (measured capabilities).
-- **docs/CONFORMANCE.md**: Documentation on the conformance vector suite.
-- **Gap**: Lack of comprehensive docstrings for public API, user guides for installation/usage, and structured examples.
+## 2. API Reference and Docstring Coverage
+Every public export defined in `src/FAIRBioHeaders.jl` will have a comprehensive docstring. Coverage is tracked against the actual exported names.
 
-## 3. Documentation Scope and Coverage
+### 2.1 Export Inventory
+- **Byte Layer & Framing**: `scan_lines`, `header_checksum`, `checksum_value`, `header_block`, `checksum_line`, `PREFIX`, `kind_of`.
+- **Gzip/BGZF Handling**: `is_gzip`, `decompress_gzip`, `read_file_bytes`, `foreach_chunk`.
+- **Metadata Parsing**: `read_fhr_header`, `read_fhr_file`, `FHRHeader`, `metadata_of`, `HeaderError`, `portable_plain_tag`, `yaml11_tag`, `yaml12_tag`, `unescape_double`, `fold_lines`.
+- **Contract Validation**: `bundled_contracts`, `select_contract`, `parse_citation`, `validate_record`, `contract_validator`, `UnsupportedContract`, `supported`, `v6_warning`, `link_scheme_warnings`, `link_problem`, `uri_scheme`.
+- **Rule V7 Draft Lane (Opt-in)**: `draft_registry`, `draft_types`, `draft_entry`, `draft_suite_pin`, `citation_index`, `draft_lane_of`, `draft_warning`, `draft_support`, `load_draft`, `verify_draft_bytes`, `check_suite_pin`, `check_contract_pin`.
+- **FHGM Model Checks (Draft Lane)**: `FhgmVerdict`, `check_fhgm_models`, `admits_extension_fields`, `fhgm_rule_coverage`, `fhgm_not_supported`, `MODELS_KEY`.
+- **Bundle Audit**: `audit_bundled_schemas`.
+- **Verification & Conformance**: `verify_file`, `VerifyResult`, `container_findings`, `header_type_of`, `checksum_line_findings`, `ALLOWED_TYPES`, `run_conformance`, `summarise`, `VectorOutcome`, `implemented_rules`, `runnable_formats`.
 
-### 3.1 API Reference (Docstrings)
-Every public function will have a detailed Julia docstring.
-- **Function Coverage**:
-    - **Header Handling**: `read_fhr_header`, `read_fhr_file`, `scan_header`, `header_block`, `checksum_line`.
-    - **Verification**: `verify_file`, `validate_record`, `header_checksum`, `checksum_value`.
-    - **Metadata Access**: `metadata_of`, `select_records`.
-    - **Checksums**: `header_checksum`, `checksum_value`.
-    - **Contracts**: `bundled_contracts`, `select_contract`, `supported`.
-    - **Draft Lane**: `load_draft`, `verify_draft_bytes`, `check_suite_pin`.
-    - **FHGM/Model**: `check_fhgm_models`, `admits_extension_fields`.
-    - **Bundle Audit**: `audit_bundled_schemas`.
-    - **Conformance**: `run_conformance`, `summarise`.
-    - **Other Exports**: All remaining exports (approx. 112 names) will be documented, ensuring 100% public surface coverage.
-- **Detailed Content**:
-    - **Signatures**: Clear type annotations for inputs and returns.
-    - **Semantics**: Description of the Rust-backed logic (post-cutover) or native Julia logic (pre-cutover).
-    - **Exceptions**: Documentation of thrown errors (e.g., `HeaderError`).
-    - **Memory/Lifetimes**: Post-cutover, explicit guidance on buffer handling and the ownership of strings returned from the C ABI.
+### 2.2 Docstring Requirements
+- **Signatures**: Explicit type annotations for all arguments and return values.
+- **Semantics**: Clear description of the operation, referencing relevant FAIR-bioHeaders rules (e.g., R3 for checksums).
+- **Errors**: Documentation of thrown exceptions (e.g., `HeaderError`) and the conditions that trigger them.
+- **Lifetimes**: Documentation of buffer ownership (e.g., where the package returns a copy vs a view) and the boundary between raw bytes and UTF-8 strings.
 
-### 3.2 User Guides
-- **Installation**: Guidance on installing via the General registry (once registered) or from source, including Rust toolchain requirements.
-- **Quickstart**: A "Hello World" for reading and verifying a FAIR header.
-- **Technical Guide**: Deep dive into the C ABI integration, JLL artifacts, and how to handle raw bytes vs strings.
+## 3. Support and Compatibility Matrix
+The documentation will provide a structured matrix of supported environments.
 
-### 3.3 Examples
-- **Doctests**: Simple, executable examples within docstrings.
-- **Example Suite**: A set of scripts demonstrating:
-    - **Valid cases**: Success paths for different FHR types.
-    - **Invalid cases**: Triggering specific errors (e.g., tampered bytes).
-    - **Unsupported cases**: Behavior when encountering unknown schema versions.
-- **Fixtures**: Examples will use the pinned conformance vectors from the `FAIR-bioHeaders-Specification` repository.
+| Dimension | Supported / Required | Notes |
+| :--- | :--- | :--- |
+| **Julia Version** | $\ge 1.12$ | Required for `SHA.SHA2_512_256_CTX` support. |
+| **Operating Systems** | Linux, macOS, Windows | Validated via GitHub Actions. |
+| **CPU Architectures** | x86_64, aarch64 | Standard targets. |
+| **Core Version** | v0.6.0 | Based on bundled schemas in `schemas/current/`. |
+| **ABI / Backend** | Pure Julia $\to$ C ABI 0.3 | Current: Pure Julia. Future: Rust via C ABI. |
+| **Contracts** | FHR, FHP, FHGFF3 |- |
 
-## 4. Technical Constraints and Rust Integration
-- **Ownership**: Post-cutover, FH semantics (parsing, validation, checksums) are Rust-owned.
-- **ABI**: Integration uses the C ABI. Documentation will explicitly mention the boundary between Julia's GC-managed memory and Rust's ownership.
-- **Runtime Floor**: Documentation will maintain the Julia 1.12 floor due to SHA-512/256 requirements.
+## 4. User Guides and Lifecycle
+### 4.1 Guides
+- **Installation**: Instructions for installation from GitHub and the process for General registry registration.
+- **Quickstart**: "Hello World" examples for reading and verifying a header.
+- **Technical Deep-Dive**: Details on the checksum implementation and the `CorvusJsonSchema` validation engine.
+- **Troubleshooting**: A guide to common errors (e.g., "invalid checksum", "schema mismatch") and how to resolve them.
 
-## 5. CI and Acceptance Plan
+### 4.2 Maintenance and Versioning
+- **Ownership**: Documentation is maintained by the `FAIR-bioHeaders-Tools-Julia` maintainers.
+- **Versioning**: Documentation versions follow the package version. Major version bumps in the specification trigger a review of the documentation's a-priori assumptions.
+- **Upgrade/Rollback**: Guidance on upgrading between versions and rolling back to a previous pinned commit if a regression is found.
 
-### 5.1 Native Julia Acceptance
-- **Doctest**: `documenter` or native `test` suite to ensure doc examples are correct.
-- **Native Tests**: Primary acceptance via `test/runtests.jl` using the actual installed package.
-- **Conformance**: Validation against the 291 shared vectors.
+## 5. Examples and Native Acceptance
+### 5.1 Example Strategy
+- **Doctests**: Executable examples within API docstrings.
+- **Scenario Suite**: Scripts demonstrating valid, tampered, and unsupported input cases.
+- **Fixtures**: All examples must use pinned, deterministic fixtures from the `FAIR-bioHeaders-Specification` repository (via the `references/` directory).
 
-### 5.2 Verification Guards
-- **Receipts**: Test outputs matched against reference receipts.
-- **C-ABI Boundary**: Post-cutover, tests specifically targeting the transition between Julia and Rust to ensure no memory leaks or corruption.
+### 5.2 Native Acceptance Controls
+Acceptance is based on native Julia execution of the installed package.
+- **Fixture Provenance**: Every fixture used in tests/examples must be verified by SHA-256 against the specification's provenance records before use.
+- **Test Accounting (Fail-Closed)**:
+    - **Required Suites**: The test suite must process all 291 shared conformance vectors.
+    - **Missing-Suite Guard**: Any missing or empty test suite for a required format (FHR, FHP, FHGFF3) triggers an immediate failure.
+    - **Zero-Pass Guard**: A suite that reports 0 passed vectors is treated as a failure (unless the total count is 0 and documented).
+- **Receipts**: Test outputs are compared against reference receipts to ensure result stability.
+- **CI Integration**: Acceptance is verified through the `test/runtests.jl` suite in GitHub Actions.
 
 ## 6. General Registration Evidence
-This plan prepares the evidence required for the General registry submission (#23):
-- [ ] Full API docstring coverage.
-- [ ] Validated examples in the documentation.
-- [ ] Documentation of installation and dependency requirements.
-- [ ] Confirmed support for the targeted Julia version.
-- [ ] Documentation of the maintenance owner and versioning policy.
-- [ ] Native-language CI logic for documentation and examples.
+This plan prepares the evidence needed for the Julia General registry submission:
+- [ ] 100% public API docstring coverage.
+- [ ] Validated, executable examples for primary use cases.
+- [ ] Documented installation and dependency requirements.
+- [ ] Confirmed support for the Julia 1.12 floor.
+- [ ] Maintenance ownership and versioning policy documented.
