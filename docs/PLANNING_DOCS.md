@@ -36,6 +36,8 @@ Post-cutover target: Julia becomes a thin wrapper over shared Rust core through 
 | FH semantics ownership | CURRENT: pure-Julia implementation in this repo. PROPOSED post-cutover: Rust-owned parsing/selection/validation/checksums; Julia wrapper does not reimplement semantics. |
 | Support profiles / unsupported cases | Preserve historical/current support profiles and explicit unsupported/NOT_RUN cases. Do not lower runtime floor merely because one old digest dependency is removed. |
 | Exact numbers / raw bytes / strings / lifetime | Docs must cover raw bytes vs decoded strings, exact numeric handling, buffer/handle lifetime, and GC/ownership boundaries at C ABI (post-cutover). |
+| Public outcomes and exceptions | Document public result fields and return shapes, exceptions versus collected errors, warnings versus failures, and `not_checked` semantics. Preserve the distinction between declined validation (`validate=false`, which can leave `ok=true`) and an unsupported V4 citation (`ok=false`); describe the separate FHGM verdict. |
+| Clean installation versus source development | Plan separate user installation and contributor `Pkg.develop` guides. Clean-installed examples must run outside the checkout in an isolated Julia environment through the installed package and, post-cutover, its actual binding/artifacts; source-development examples must be labeled separately. |
 | Draft lane / model layers | FHT/FHGM draft-lane behavior remains opt-in and separately reported; no release-form claim. |
 
 ## 2. Documentation inventory, maintained source, regeneration, coverage (Criterion 1)
