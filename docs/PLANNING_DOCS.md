@@ -115,7 +115,8 @@ All PROPOSED, not executed. No fabricated checksums or implied scientific/deposi
 |---|---|---|---|---|
 | J-EX-VALID | Valid read/verify/validate | `read_fhr_file`, `verify_file`, `validate_record`/`select_contract` as appropriate | Valid/expected pass | PROPOSED |
 | J-EX-TAMPER | One-byte tamper | `verify_file` on mutated copy | Checksum/integrity failure; no pass | PROPOSED |
-| J-EX-UNSUPPORTED | Unsupported schema/contract/profile | `select_contract`/validation path | Explicit unsupported/refusal; no silent fallback | PROPOSED |
+| J-EX-UNSUPPORTED | Recognized V4 citation naming an unavailable contract version | `select_contract`/validation path | `UnsupportedContract` from selection; unsupported finding from validation; `verify_file` reports `not_checked` with `ok=false`, without selecting another schema | PROPOSED |
+| J-EX-V5 | Unrecognized citation, including an unadopted FHT release form | `select_contract`/validation path | V5 selects current FHR; subsequent validation uses that contract, without implying FHT support | PROPOSED |
 | J-EX-ERROR | Structured error / bad input | Public API with malformed input | Structured error/exception; no crash | PROPOSED |
 | J-EX-ABI | ABI/artifact mismatch (post-cutover) | Binding load/call path | Explicit incompatible-library/ABI error; safe cleanup | PROPOSED/BLOCKED on cutover |
 
