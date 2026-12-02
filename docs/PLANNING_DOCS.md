@@ -80,7 +80,7 @@ Sources: `Project.toml`, `.github/workflows/ci.yml`, `src/FAIRBioHeaders.jl`, `d
 | Dimension | CURRENT (observed) | PROPOSED / TARGET (not claimed supported) | Evidence required before claiming |
 |---|---|---|---|
 | Julia version | `Project.toml` compat `julia = "1.12"`; CI tests Julia `1.12` and `1` on ubuntu-latest. | Maintain 1.12 floor unless separately justified; expand matrix only with evidence. | CI receipts on declared Julia versions. |
-| OS/CPU/arch | CI observed: `ubuntu-latest` (GitHub-hosted). No macOS/Windows/arm64 CI matrix observed in `ci.yml`. | macOS/Windows/arm64 only as proposed until executed CI/receipts exist. | CI matrix receipts naming OS/arch/Julia version. |
+| OS/CPU/arch | CI observed: `ubuntu-latest` (GitHub-hosted). `docs/CAPABILITY.md` also records a local macOS 14/arm64 study on Julia 1.13.2; this is a measured study, not a CI matrix or complete artifact-support claim. | macOS/Windows/arm64 only as proposed until executed CI/receipts exist. | CI matrix receipts naming OS/arch/Julia version. |
 | Core implementation | Pure Julia (SHA stdlib, CodecZlib, CorvusJsonSchema, JSON/YAML reader as implemented). | Post-cutover: shared Rust core via C ABI/JLL; Rust owns FH semantics. | Cutover design, ABI tests, installed-package acceptance, CI. |
 | ABI | No C ABI/JLL binding in current pre-cutover repo. | PROPOSED: C ABI contract + JLL artifact distribution; document load/ABI mismatch/fallback rules. | ABI spec, compatibility tests, artifact provenance. |
 | Contracts/profiles | Bundled released contracts v0.6.0 (FHR/FHP/FHGFF3) per repo docs/CI; draft lane opt-in pinned bytes. | Additional contracts/profiles only when separately accepted and evidenced. | Contract provenance, conformance receipts, capability matrix update. |
@@ -98,6 +98,19 @@ Primary acceptance is Julia-native through the actual installed package and real
 | Count/provenance receipt | Receipts record package version/commit, Julia version, OS/arch, deps, commands, expected/observed counts, pass/fail/skip/NOT_RUN, fixture/provenance digests, and artifact identities. Julia-native guards reject missing required fields, expected/observed count mismatches, assertion counts below a declared floor, and failed or errored required assertions. Nonzero counts and a complete receipt alone are not sufficient. | PROPOSED required; CI receipt pattern exists in `ci.yml` for conformance assertions |
 | Fixture provenance | Pinned fixture/vector provenance verified by digest before use; mismatch/missing is **FAIL**. | PROPOSED required / partially CURRENT in draft/conformance tooling |
 | Installed-package acceptance | Primary acceptance runs against installed package/artifacts, not only source checkout. | PROPOSED required for release claims |
+
+The shared conformance suite is the released v0.6.0 suite checked out by CI and
+provided to the native runner through `FAIRBIOHEADERS_CONFORMANCE`; it is not the
+declared-reference metadata or canonical-counterpart fixtures under `references/`.
+Account for all 291 vectors by runner format: `fasta` (98), `gfa` (56),
+`fhp-fasta` (36), `fhgff3` (38), `jsonld` (37), and `microdata` (26). The
+supported profile expects 228 decided passes and zero failures across the four
+sequence formats, plus 63 explicitly undecided JSON-LD/microdata vectors. Those
+63 are reported as undecided, not passed or skipped; any missing format, count
+mismatch, failure, or additional unexpected undecided/skipped case is **FAIL**.
+The nonzero-suite guard applies to executed assertions and recorded vector
+outcomes; it must not reject the explicitly undecided formats merely because
+they have zero decided passes.
 
 ## 5. Troubleshooting, upgrade/rollback, and maintenance handoff (Criterion 6,7)
 
@@ -120,7 +133,7 @@ All PROPOSED, not executed. No fabricated checksums or implied scientific/deposi
 | J-EX-UNSUPPORTED | Recognized V4 citation naming an unavailable contract version | `select_contract`/validation path | `UnsupportedContract` from selection; unsupported finding from validation; `verify_file` reports `not_checked` with `ok=false`, without selecting another schema | PROPOSED |
 | J-EX-V5 | Unrecognized citation, including an unadopted FHT release form | `select_contract`/validation path | V5 selects current FHR; subsequent validation uses that contract, without implying FHT support | PROPOSED |
 | J-EX-ERROR | Structured error / bad input | Public API with malformed input | Structured error/exception; no crash | PROPOSED |
-| J-EX-ABI | ABI/artifact mismatch (post-cutover) | Binding load/call path | Explicit incompatible-library/ABI error; safe cleanup | PROPOSED/BLOCKED on cutover |
+| J-EX-ABI | Artifact-loading failure and ABI mismatch (post-cutover) | Clean-installed package through the actual Julia binding | Explicit artifact-load/ABI errors; verify safe resource cleanup after both successful and failing calls | PROPOSED/BLOCKED on cutover |
 
 ## 7. Seven-criterion verification matrix
 
