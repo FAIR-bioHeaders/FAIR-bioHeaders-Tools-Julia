@@ -15,7 +15,7 @@ This plan serves as the baseline for the current native implementation and defin
 Every public export defined in `src/FAIRBioHeaders.jl` will have a comprehensive docstring. Coverage is tracked against the actual exported names.
 
 ### 2.1 Export Inventory
-- **Byte Layer & Framing**: `scan_lines`, `header_checksum`, `checksum_value`, `header_block`, `checksum_line`, `PREFIX`, `kind_of`.
+- **Byte Layer & Framing**: `scan_lines`, `header_checksum`, `checksum_value`, `header_block`, `checksum_line`, `PREFIX`, `kind_of`, `scan_header`, `HeaderScan`, `stated_checksum`, `MAX_HEADER_BYTES`, `MAX_HEADER_LINES`.
 - **Gzip/BGZF Handling**: `is_gzip`, `decompress_gzip`, `read_file_bytes`, `foreach_chunk`.
 - **Metadata Parsing**: `read_fhr_header`, `read_fhr_file`, `FHRHeader`, `metadata_of`, `HeaderError`, `portable_plain_tag`, `yaml11_tag`, `yaml12_tag`, `unescape_double`, `fold_lines`.
 - **Contract Validation**: `bundled_contracts`, `select_contract`, `parse_citation`, `validate_record`, `contract_validator`, `UnsupportedContract`, `supported`, `v6_warning`, `link_scheme_warnings`, `link_problem`, `uri_scheme`.
@@ -33,14 +33,15 @@ Every public export defined in `src/FAIRBioHeaders.jl` will have a comprehensive
 ## 3. Support and Compatibility Matrix
 The documentation will provide a structured matrix of supported environments.
 
-| Dimension | Supported / Required | Notes |
+| Dimension | Measured / current baseline | Proposed target or future state |
 | :--- | :--- | :--- |
-| **Julia Version** | $\ge 1.12$ | Required for `SHA.SHA2_512_256_CTX` support. |
-| **Operating Systems** | Linux, macOS, Windows | Validated via GitHub Actions. |
-| **CPU Architectures** | x86_64, aarch64 | Standard targets. |
-| **Core Version** | v0.6.0 | Based on bundled schemas in `schemas/current/`. |
-| **ABI / Backend** | Pure Julia $\to$ C ABI 0.3 | Current: Pure Julia. Future: Rust via C ABI. |
-| **Contracts** | FHR, FHP, FHGFF3 |- |
+| **Julia Version** | CI matrix: 1.12 and 1.x; capability study: 1.13.2. | Keep the Julia 1.12 floor unless separately re-measured. |
+| **Operating Systems** | GitHub Actions runs on Ubuntu; the capability study also measured macOS 14. | macOS and Windows support are proposed targets, not validated by the current CI matrix. |
+| **CPU Architectures** | The capability study measured macOS/arm64. | x86_64 and aarch64 are proposed targets; no complete OS/CPU artifact matrix has been validated. |
+| **Specification baseline** | v0.6.0 contracts bundled under `schemas/current/`. | Track this independently from any future Rust core version. |
+| **Rust core version** | Not applicable: the current package loads no Rust core. | Record the actual pinned core version when the Rust-backed wrapper exists; do not use the specification version as its core version. |
+| **ABI / Backend** | Current: pure Julia. | Future: Rust via C ABI 0.3, as planned; this is not current support. |
+| **Contracts** | FHR, FHP, FHGFF3. | Preserve the current consumer support profile unless separately changed. |
 
 ## 4. User Guides and Lifecycle
 ### 4.1 Guides
@@ -57,16 +58,15 @@ The documentation will provide a structured matrix of supported environments.
 ## 5. Examples and Native Acceptance
 ### 5.1 Example Strategy
 - **Doctests**: Executable examples within API docstrings.
-- **Scenario Suite**: Scripts demonstrating valid, tampered, and unsupported input cases.
-- **Fixtures**: All examples must use pinned, deterministic fixtures from the `FAIR-bioHeaders-Specification` repository (via the `references/` directory).
+- **Scenario Suite**: Scripts demonstrating valid, tampered, and unsupported input cases. For the future wrapper, examples must run through a clean-installed package and its actual Julia binding, including artifact-loading and ABI-failure cases and safe resource cleanup on success and error paths.
+- **Fixtures**: Use pinned, deterministic examples and conformance vectors from the `FAIR-bioHeaders-Specification` repository. The shared 291-vector suite is checked out at v0.6.0 and supplied to the native runner through `FAIRBIOHEADERS_CONFORMANCE`; `references/` holds declared-reference audit metadata and canonical-counterpart fixtures, not that suite.
 
 ### 5.2 Native Acceptance Controls
 Acceptance is based on native Julia execution of the installed package.
 - **Fixture Provenance**: Every fixture used in tests/examples must be verified by SHA-256 against the specification's provenance records before use.
 - **Test Accounting (Fail-Closed)**:
-    - **Required Suites**: The test suite must process all 291 shared conformance vectors.
-    - **Missing-Suite Guard**: Any missing or empty test suite for a required format (FHR, FHP, FHGFF3) triggers an immediate failure.
-    - **Zero-Pass Guard**: A suite that reports 0 passed vectors is treated as a failure (unless the total count is 0 and documented).
+    - **Required Suite**: Require the pinned manifest and account for all 291 vectors using the runner's format names and expected totals: `fasta` (98), `gfa` (56), `fhp-fasta` (36), `fhgff3` (38), `jsonld` (37), and `microdata` (26). A missing or empty suite, omitted format, or unexpected total is a failure.
+    - **Outcomes**: Require zero failures and all vectors decided for `fasta`, `gfa`, `fhp-fasta`, and `fhgff3`. The 37 `jsonld` and 26 `microdata` vectors are explicitly undecided because those bindings are out of scope; report them as undecided, not passed or skipped. Fail on any other unexpected undecided or skipped required test. Do not apply a blanket zero-pass rule to formats whose vectors are all explicitly undecided.
 - **Receipts**: Test outputs are compared against reference receipts to ensure result stability.
 - **CI Integration**: Acceptance is verified through the `test/runtests.jl` suite in GitHub Actions.
 
