@@ -1,0 +1,136 @@
+# Disposable C-ABI qualification probe for issues #20 / #21.
+#
+# NOT acceptance. The 291-vector gate in ci.yml is untouched and this job gates
+# nothing about the supported package. It builds one exact libfhcore from the
+# pinned Tools commit, runs the Julia probe and its negative controls, and
+# uploads the receipt. Delete this workflow with the probe when the real wrapper
+# lands (tools/probes/fhcore-cabi-probe/README.md).
+name: C ABI probe (qualification, not acceptance)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  # The only pinned upstream input. Tag core-v0.4.0 peels to this commit.
+  FHCORE_COMMIT: 23c2ccd198e709fbb948fc013074647234409766
+  FHCORE_HEADER_SHA256: 5cc3466dbc6376f725a300ad0648b13292a0a3ef1ffecd89d378e8fb1a68e13c
+
+jobs:
+  cabi-probe:
+    name: libfhcore C ABI probe (Julia-native, not acceptance)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      RECEIPT: ${{ github.workspace }}/receipt-cabi-probe.properties
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      # The C ABI is not a published artifact: build it from the pinned source.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          repository: FAIR-bioHeaders/FAIR-bioHeaders-Tools
+          ref: ${{ env.FHCORE_COMMIT }}
+          path: .tools-core
+
+      - name: Check the toolchain
+        run: |
+          set -e
+          cargo --version
+          rustc --version
+          cc --version | head -1
+
+      - name: Build libfhcore (release) and the test-only fault-injection build
+        run: |
+          set -e
+          art="$RUNNER_TEMP/fhcore"
+          mkdir -p "$art"
+          cargo build --manifest-path .tools-core/Cargo.toml -p fair-bioheaders-tools-capi --release
+          cp .tools-core/target/release/libfhcore.so "$art/libfhcore.so"
+          cargo build --manifest-path .tools-core/Cargo.toml -p fair-bioheaders-tools-capi --release --features fault-injection
+          cp .tools-core/target/release/libfhcore.so "$art/libfhcore-fault-injection.so"
+          cp .tools-core/crates/fair-bioheaders-tools-capi/include/fhcore.h "$art/fhcore.h"
+          # The release artifact must not carry the test-only panic entry point.
+          if nm -gU "$art/libfhcore.so" | grep -q fh_test_panic; then
+            echo "release artifact exports fh_test_panic - the feature leaked into a shippable build" >&2
+            exit 1
+          fi
+          nm -gU "$art/libfhcore-fault-injection.so" | grep -q fh_test_panic
+          echo "header sha256: $(sha256sum "$art/fhcore.h" | cut -d' ' -f1)"
+          echo "release sha256: $(sha256sum "$art/libfhcore.so" | cut -d' ' -f1)"
+          echo "fault sha256: $(sha256sum "$art/libfhcore-fault-injection.so" | cut -d' ' -f1)"
+
+      - name: Assert the built header is the pinned header
+        run: |
+          set -e
+          got=$(sha256sum "$RUNNER_TEMP/fhcore/fhcore.h" | cut -d' ' -f1)
+          if [ "$got" != "${{ env.FHCORE_HEADER_SHA256 }}" ]; then
+            echo "header digest $got, expected ${{ env.FHCORE_HEADER_SHA256 }}" >&2
+            exit 1
+          fi
+
+      - uses: julia-actions/setup-julia@4c0cb0fce8556fdb04a90347310e5db8b1f98fb9 # v2
+        with:
+          version: '1.12'
+
+      - name: Run the probe
+        run: |
+          set -o pipefail
+          julia --startup-file=no --project=tools/probes/fhcore-cabi-probe \
+            tools/probes/fhcore-cabi-probe/run_qualification.jl \
+            --lib "$RUNNER_TEMP/fhcore/libfhcore.so" \
+            --header "$RUNNER_TEMP/fhcore/fhcore.h" \
+            --fixtures-dir "$PWD/tools/probes/fhcore-cabi-probe/fixtures" \
+            --fault-lib "$RUNNER_TEMP/fhcore/libfhcore-fault-injection.so" \
+            --out "$RUNNER_TEMP/fhcore/receipt.json" \
+            --properties-out "$RECEIPT" 2>&1 | tee cabi-probe.log
+
+      - name: Run the negative controls
+        run: |
+          set -o pipefail
+          julia --startup-file=no --project=tools/probes/fhcore-cabi-probe \
+            tools/probes/fhcore-cabi-probe/run_negative_controls.jl \
+            --lib "$RUNNER_TEMP/fhcore/libfhcore.so" \
+            --header "$RUNNER_TEMP/fhcore/fhcore.h" \
+            --fixtures-dir "$PWD/tools/probes/fhcore-cabi-probe/fixtures" \
+            --fault-lib "$RUNNER_TEMP/fhcore/libfhcore-fault-injection.so" 2>&1 | tee cabi-probe-controls.log
+
+      - name: Assert the receipt says what ran
+        run: |
+          set -e
+          receipt=${RECEIPT:?}
+          if [ ! -s "$receipt" ]; then
+            echo "missing $receipt - the probe did not complete" >&2
+            exit 1
+          fi
+          cat "$receipt"
+          for pair in probe=ok casesRequired=15 casesRecorded=15 casesFailing=0 \
+                      abi=0.4 engine=0.4.0 headerSha256=${FHCORE_HEADER_SHA256}; do
+            key=${pair%%=*}; want=${pair##*=}
+            got=$(sed -n "s/^$key=//p" "$receipt")
+            if [ "$got" != "$want" ]; then
+              echo "$key=$got, expected $want" >&2
+              exit 1
+            fi
+          done
+          # The measured library digest is evidence, not a reproducibility gate:
+          # it is printed above and stored in the uploaded receipt.
+          echo "receipt complete: every required case ran and passed"
+
+      - name: Upload the probe receipt
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: cabi-probe-receipt
+          path: |
+            cabi-probe.log
+            cabi-probe-controls.log
+            receipt-cabi-probe.properties
+          if-no-files-found: error

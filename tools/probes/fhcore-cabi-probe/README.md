@@ -1,0 +1,167 @@
+# fhcore-cabi-probe — disposable C-ABI qualification probe
+
+**Status: disposable research probe, not an implementation and not an acceptance
+gate.** It exists to qualify the two prerequisite questions for
+[#20](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Tools-Julia/issues/20)
+(shared Rust C ABI wrapper) and
+[#21](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Tools-Julia/issues/21)
+(installed artifacts) before any wrapper code is written. Delete it, and its CI
+job, when the real wrapper lands.
+
+It is a *probe*: it loads one exact `libfhcore` shared library through Julia's
+`Libdl`/`ccall`, exercises the boundary, and writes a JSON receipt. It never
+falls back to an arbitrary system library, never touches Python, and never
+writes under `src/` or `test/`.
+
+## Artifact prerequisite (there is no published C-ABI library)
+
+No released `libfhcore` shared library exists. The `core-v0.4.0` wheels/sdist
+carry the Python extension module, whose `_native.abi3.so` exports **zero**
+`fh_*` symbols; the C ABI is not a published artifact. The probe therefore
+requires a library **built from the pinned Tools source**:
+
+| Item | Value |
+| --- | --- |
+| Repository | `FAIR-bioHeaders/FAIR-bioHeaders-Tools` |
+| Tag | `core-v0.4.0` (peels to `23c2ccd198e709fbb948fc013074647234409766`) |
+| Crate | `fair-bioheaders-tools-capi` |
+| Header | `crates/fair-bioheaders-tools-capi/include/fhcore.h` |
+| Header SHA-256 | `5cc3466dbc6376f725a300ad0648b13292a0a3ef1ffecd89d378e8fb1a68e13c` |
+
+Build (from that commit):
+
+```sh
+cargo build -p fair-bioheaders-tools-capi --release
+cargo build -p fair-bioheaders-tools-capi --release --features fault-injection
+```
+
+Measured on the authoring host (macOS 27.2.0, Darwin arm64/aarch64, Apple clang
+21.0.0, rustc/cargo 1.100.1, Julia 1.13.4, Darwin system libc):
+
+| Artifact | Bytes | SHA-256 |
+| --- | --- | --- |
+| `libfhcore.dylib` (release) | 8,755,152 | `3638bebbb4f703838a46f207b4ccfdc27e5f20e9f35385b3ac427433aa8fb98d` |
+| `libfhcore.dylib` (`fault-injection`) | 8,754,864 | `b781f5a0c9e95402e6f3d8f59bca4535215547983db5ceca10eacdd330e58a43` |
+
+The release library exports 111 `fh_*` symbols and **no** `fh_test_panic`; the
+fault-injection build exports 112, adding `fh_test_panic`. The fault-injection
+build is test-only and must never ship.
+
+Byte-reproducibility of the dylib was **not** verified across hosts or toolchains;
+the SHA-256 values are recorded evidence for the measured host, and CI verifies
+the library's *reported identity* (`fh_abi_major`/`fh_abi_minor`/`fh_engine_version`)
+plus the pinned header digest rather than gating on a byte-reproducible build.
+
+## Running
+
+```sh
+julia --project=. run_qualification.jl \
+  --lib /abs/libfhcore.dylib \
+  --header /abs/fhcore.h \
+  --fixtures-dir /abs/fixtures \
+  --fault-lib /abs/libfhcore-fault-injection.dylib \
+  --out receipt.json
+
+julia --project=. run_negative_controls.jl \
+  --lib /abs/libfhcore.dylib --header /abs/fhcore.h \
+  --fixtures-dir /abs/fixtures --fault-lib /abs/libfhcore-fault-injection.dylib
+```
+
+`--lib` must be an absolute path. A bare name (`libfhcore.dylib`) is refused:
+`dlopen` would then search `PATH`, which is exactly the fallback this probe
+exists to rule out. There is no other discovery mechanism.
+
+## Required cases
+
+The receipt lists 14 required cases plus `manifest-fail-closed`, the fail-closed
+guard over the other 14 and over its own presence. Any absent, duplicated or
+failing case fails the run.
+
+| Case | What it qualifies |
+| --- | --- |
+| `library-load` | exact-path `dlopen`; no `PATH` search |
+| `header-pin` | header SHA-256 equals the pinned cbindgen output |
+| `abi-identity` | `fh_abi_major`/`fh_abi_minor` == 0.4 |
+| `engine-version` | `fh_engine_version` == `0.4.0` |
+| `symbol-presence` | all 20 resolved `fh_*` symbols present |
+| `capability-enumeration` | 4 capability kinds; `metadata-yaml`/`metadata-json` containers; `R3`,`R4`,`V5`,`V6` rules |
+| `validate-metadata-valid` | YAML `VALIDATE` → `FH_OUTCOME_VALID`, schema layer pass, schema SHA-256 pinned |
+| `verify-fasta-checksum` | FASTA `VERIFY` → valid and checksum tri-state `1` (matched) |
+| `bytes-nul-non-utf8` | exact-length byte transport past a NUL and a non-UTF-8 byte |
+| `rooted-buffer-lifetime` | buffer rooted across the call under GC pressure; bytes intact |
+| `ownership-deallocation` | result/error/engine released through matching frees; NULL frees are no-ops; engine reusable after free |
+| `structured-errors` | NULL handle → `FH_E_NULL_ARG`; bad container/op → `FH_E_INVALID_ARGUMENT` with a message |
+| `panic-boundary` | `fh_test_panic` returns `FH_E_INTERNAL` with a message and the process survives |
+| `installed-discovery-outside-source` | library directory is outside the probe package tree |
+
+### The `bytes-nul-non-utf8` differential
+
+The same YAML prefix is verified three ways. It validates alone; a single
+trailing `0x00` must reject with `YAML.syntax`; a trailing `0xff 0xfe` must
+reject with `R6.invalid-utf8`. A C-string read would truncate at the NUL and see
+the valid prefix, so the NUL case proves the exact length travelled. The
+non-UTF-8 diagnostic must also name `position 1452`, which is exactly the length
+of the valid prefix — a measured, byte-precise confirmation that the engine saw
+byte 1452 rather than a NUL-terminated or UTF-8-reinterpreted buffer.
+
+## Negative controls
+
+`run_negative_controls.jl` compiles `controls/stub_fhcore.c` twice (the only C in
+the probe; it is test-only control infrastructure, never loaded by the package)
+and runs the same case runner with one deliberately bad input per control. Each
+control must fail closed, and must fail on the expected case:
+
+| Control | Expected failing case |
+| --- | --- |
+| missing library path | `library-load` |
+| bare library name | `library-load` |
+| header with one appended byte | `header-pin` |
+| stub library reporting ABI 0.3 | `abi-identity` |
+| stub library reporting engine 9.9.9 | `engine-version` |
+| missing fixtures directory | `validate-metadata-valid` |
+| `--fault-lib` omitted | `panic-boundary` |
+| `--drop-case panic-boundary` | `manifest-fail-closed` |
+
+The stub exports every required symbol, so `wrong-abi` and `wrong-engine` fail
+on identity alone rather than being confounded by missing symbols. The
+`--drop-case` hook exists only to prove the manifest guard can fail.
+
+## Measured host facts
+
+The receipt records `os`, `arch`, `julia` and `libc`. The authoring measurement
+is `Darwin` / `aarch64` / `1.13.4` / `Darwin system libc`. The probe is
+platform-neutral apart from the `dlopen` call and the `.dylib`/`.so` suffix
+used by the controls.
+
+## musl / Alpine: NOT_RUN, with a narrow exception
+
+**The Julia-on-musl leg is NOT_RUN and is not claimed.** What was measured:
+
+* The family's existing Alpine image (`fh-core-alpine:acceptance-…`, Alpine
+  3.22.8, aarch64) is musl (`/lib/ld-musl-aarch64.so.1`) and ships a **static**
+  `/usr/local/lib/libfhcore.a`; it contains **no Julia runtime**.
+* There is no official Julia musl runtime, and no Yggdrasil/JLL artifact for
+  this wrapper exists yet (issue #21). A glibc Julia cannot load a musl-built
+  shared object.
+
+So the real distribution path is the issue #21 path: a BinaryBuilder/Yggdrasil
+JLL artifact built per-target, with a Julia runtime matching that target's libc.
+The narrow exception to document for a slim Alpine image is: **an Alpine image
+may carry the pinned core as a static archive and a matching musl Julia runtime
+only if that combination is measured natively first.** Until then, Alpine/musl
+is an experimental, unsupported target and a cross-build or import-only success
+is not evidence.
+
+A second, independent musl measurement is still missing: no native musl run of
+this probe has been executed. Recording it here as NOT_RUN rather than inferring
+it from the Darwin result.
+
+## Boundaries
+
+* Not acceptance. The 291-vector gate in `.github/workflows/ci.yml` is
+  untouched; this probe joins a separate workflow.
+* Not the wrapper. It is a disposable qualification harness. It writes nothing
+  under `src/` or `test/`.
+* No Python, no package publication, no artifact deposit, no deployment.
+* The library is loaded from an explicit absolute path only. No bare name, no
+  `PATH`, no system library.
