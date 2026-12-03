@@ -133,4 +133,5 @@ jobs:
             cabi-probe.log
             cabi-probe-controls.log
             receipt-cabi-probe.properties
+            ${{ runner.temp }}/fhcore/receipt.json
           if-no-files-found: error

@@ -35,10 +35,10 @@ const CAP_KIND_NAME = Dict(
 )
 
 # Shared CLI parser: `--key value`, the `--expect-fail` flag and repeatable
-# `--drop-case NAME`. Used by both the driver and the negative-control driver.
+# `--drop-case NAME` and `--duplicate-case NAME`. Used by both the driver and
+# the negative-control driver.
 function parse_cli_args(args)
     opts = Dict{String,Any}()
-    dropped = String[]
     i = 1
     while i <= length(args)
         a = args[i]
@@ -53,13 +53,15 @@ function parse_cli_args(args)
         i <= length(args) || error("missing value for --$key")
         value = args[i]
         i += 1
-        if key == "drop-case"
-            push!(dropped, value)
+        if key == "drop-case" || key == "duplicate-case"
+            push!(get!(() -> String[], opts, key), value)
         else
             opts[key] = value
         end
     end
-    opts["drop-case"] = dropped
+    for key in ("drop-case", "duplicate-case")
+        get!(() -> String[], opts, key)
+    end
     return opts
 end
 
@@ -76,9 +78,9 @@ end
     run_cases(opts) -> (ok::Bool, receipt::Dict)
 
 Run every required case against the library named by `opts`. `opts` keys:
-`lib`, `header`, `fixtures-dir`, `fault-lib`, `out`, and `drop-case` (a vector
-of case names a control may deliberately omit). Returns the fail-closed verdict
-and the receipt that was written.
+`lib`, `header`, `fixtures-dir`, `fault-lib`, `out`, and the control-only
+`drop-case` / `duplicate-case` vectors. Returns the fail-closed verdict and the
+receipt that was written.
 """
 function run_cases(opts)
     lib = get(opts, "lib", "")
@@ -89,7 +91,11 @@ function run_cases(opts)
     dropped = Set(get(opts, "drop-case", String[]))
 
     results = Dict{String,Any}()
-    record(name, ok, detail) = results[name] = Dict("ok" => ok, "detail" => detail)
+    duplicates = String[]
+    record(name, ok, detail) = begin
+        haskey(results, name) && push!(duplicates, name)
+        results[name] = Dict("ok" => ok, "detail" => detail)
+    end
 
     loaded = FhcoreCabiProbe.load_library(lib)
     record("library-load", loaded.ok, loaded.detail)
@@ -220,6 +226,7 @@ function run_cases(opts)
                v_bado.rc == FhcoreCabiProbe.FH_E_INVALID_ARGUMENT,
                "null-handle rc=$(v_null.rc) bad-container rc=$(v_badc.rc) " *
                "bad-op rc=$(v_bado.rc) message=\"$(msg)\"")
+        FhcoreCabiProbe.free_error(libh, v_null.err)
         FhcoreCabiProbe.free_error(libh, v_badc.err)
         FhcoreCabiProbe.free_error(libh, v_bado.err)
         FhcoreCabiProbe.free_engine(libh, eng3.engine)
@@ -303,13 +310,21 @@ function run_cases(opts)
             delete!(results, name)
         end
     end
+    # Control-only hook: record a case a second time, which the manifest must
+    # detect rather than silently overwrite.
+    for name in get(opts, "duplicate-case", String[])
+        if haskey(results, name)
+            record(name, results[name]["ok"], results[name]["detail"])
+        end
+    end
     names = sort(collect(keys(results)))
     absent = [n for n in REQUIRED_CASES if !haskey(results, n)]
     failing = [n for n in REQUIRED_CASES if haskey(results, n) && results[n]["ok"] == false]
     record("manifest-fail-closed",
-           isempty(absent) && isempty(failing) && length(names) == length(REQUIRED_CASES),
+           isempty(absent) && isempty(failing) && isempty(duplicates) &&
+           length(names) == length(REQUIRED_CASES),
            "required=$(length(REQUIRED_CASES)) recorded=$(length(names)) " *
-           "absent=$(join(absent, ",")) failing=$(join(failing, ","))")
+           "absent=$(join(absent, ",")) failing=$(join(failing, ",")) duplicated=$(join(duplicates, ","))")
 
     receipt = Dict(
         "probe" => "fhcore-cabi-probe v1",

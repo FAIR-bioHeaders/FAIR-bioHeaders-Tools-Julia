@@ -106,6 +106,11 @@ read_bytes(path::AbstractString) = read(path)
 
 cstr(ptr::Ptr{UInt8}, n::Csize_t) = ptr == C_NULL ? "" : unsafe_string(ptr, n)
 
+# Absolute-path test that does not depend on a Base helper being exported.
+is_absolute_path(p::AbstractString) =
+    startswith(p, '/') ||
+    (Sys.iswindows() && (occursin(r"^[A-Za-z]:[\\/]", p) || startswith(p, "\\\\")))
+
 function json_escape(s::AbstractString)
     s = replace(String(s), "\\" => "\\\\")
     s = replace(s, "\"" => "\\\"")
@@ -160,16 +165,18 @@ end
 """
     load_library(path) -> NamedTuple
 
-`dlopen` the exact absolute `path`. A missing file, a relative/bare name or a
-non-library file is refused; there is no `PATH`/bare-name fallback. Symbols are
-resolved with `dlsym`; missing ones are reported, not fatal, so the identity
-cases can be isolated from the symbol cases.
+`dlopen` the exact absolute `path`. A missing file, a relative path, a bare name
+or a `~` path is refused: the check is on the argument as given, before
+`abspath`/`expanduser`, so a bare name cannot be silently resolved against the
+working directory. Symbols are resolved with `dlsym`; missing ones are reported,
+not fatal, so the identity cases can be isolated from the symbol cases.
 """
 function load_library(path::AbstractString)
-    abs = abspath(expanduser(path))
+    raw = String(path)
+    is_absolute_path(raw) || return (ok = false, lib = nothing,
+                                    detail = "library path must be absolute as given (no bare-name, relative or PATH fallback): $raw")
+    abs = abspath(expanduser(raw))
     isfile(abs) || return (ok = false, lib = nothing, detail = "no such file: $abs")
-    occursin('/', abs) ||
-        return (ok = false, lib = nothing, detail = "library path must be absolute (no bare-name/PATH fallback): $abs")
     handle = Libdl.dlopen(abs)
     handle == C_NULL && return (ok = false, lib = nothing, detail = "dlopen failed: $abs")
     f = Dict{Symbol,Ptr{Cvoid}}()
@@ -212,7 +219,12 @@ function new_engine(lib::Library)
     err = Ref{Ptr{Cvoid}}(C_NULL)
     rc = ccall(lib.f[:fh_engine_new], Cint, (Ptr{Cvoid}, Ptr{Ptr{Cvoid}}, Ptr{Ptr{Cvoid}}), opts[], engine, err)
     ccall(lib.f[:fh_options_free], Cvoid, (Ptr{Cvoid},), opts[])
-    rc == FH_OK || return (ok = false, engine = C_NULL, detail = "fh_engine_new rc=$rc")
+    rc == FH_OK || begin
+        if err[] != C_NULL && haskey(lib.f, :fh_error_free)
+            ccall(lib.f[:fh_error_free], Cvoid, (Ptr{Cvoid},), err[])
+        end
+        return (ok = false, engine = C_NULL, detail = "fh_engine_new rc=$rc")
+    end
     return (ok = true, engine = engine[], detail = "")
 end
 

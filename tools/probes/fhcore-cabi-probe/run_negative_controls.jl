@@ -48,31 +48,41 @@ function main(args)
             error("the drifted header control is a vacuous no-op: zero bytes changed")
         end
 
+        # Put a real, loadable library in the working directory under the bare
+        # platform name. Before the absolute-path check moved in front of
+        # `abspath`, `dlopen` resolved exactly this name against the cwd; the
+        # control now proves the refusal happens even when the file is there.
+        bare_name = Sys.isapple() ? "libfhcore.dylib" : "libfhcore.so"
+        cp(lib, joinpath(tmp, bare_name))
+
         base = Dict{String,Any}("lib" => lib, "header" => header,
                                 "fixtures-dir" => fixtures, "fault-lib" => faultlib)
 
+        # (name, options, expected failing case, working directory for the run)
         controls = [
             ("missing-library", merge(base, Dict{String,Any}("lib" => "/nonexistent/libfhcore.dylib")),
-             ["library-load"]),
-            ("bare-name-refused", merge(base, Dict{String,Any}("lib" => "libfhcore.dylib")),
-             ["library-load"]),
+             ["library-load"], nothing),
+            ("bare-name-refused", merge(base, Dict{String,Any}("lib" => bare_name)),
+             ["library-load"], tmp),
             ("header-drift", merge(base, Dict{String,Any}("header" => drifted)),
-             ["header-pin"]),
+             ["header-pin"], nothing),
             ("wrong-abi", merge(base, Dict{String,Any}("lib" => abi_stub)),
-             ["abi-identity"]),
+             ["abi-identity"], nothing),
             ("wrong-engine", merge(base, Dict{String,Any}("lib" => ver_stub)),
-             ["engine-version"]),
+             ["engine-version"], nothing),
             ("missing-fixture", merge(base, Dict{String,Any}("fixtures-dir" => "/nonexistent")),
-             ["validate-metadata-valid"]),
+             ["validate-metadata-valid"], nothing),
             ("missing-fault-lib", merge(base, Dict{String,Any}("fault-lib" => "")),
-             ["panic-boundary"]),
+             ["panic-boundary"], nothing),
             ("dropped-required-case", merge(base, Dict{String,Any}("drop-case" => ["panic-boundary"])),
-             ["manifest-fail-closed"]),
+             ["manifest-fail-closed"], nothing),
+            ("duplicated-required-case", merge(base, Dict{String,Any}("duplicate-case" => ["panic-boundary"])),
+             ["manifest-fail-closed"], nothing),
         ]
 
         failures = String[]
-        for (name, copts, expected) in controls
-            res = run_cases(copts)
+        for (name, copts, expected, rundir) in controls
+            res = rundir === nothing ? run_cases(copts) : cd(() -> run_cases(copts), rundir)
             failed_cases = sort([k for (k, v) in res.receipt["cases"] if v["ok"] == false])
             isolated = any(e -> e in failed_cases, expected)
             if res.ok

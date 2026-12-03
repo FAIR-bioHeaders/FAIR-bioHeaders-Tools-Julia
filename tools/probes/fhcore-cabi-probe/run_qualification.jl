@@ -8,12 +8,13 @@
 #       --fixtures-dir /abs/path/fixtures \
 #       [--fault-lib /abs/path/libfhcore-fault.dylib] \
 #       [--out /abs/path/receipt.json] \
-#       [--expect-fail] [--drop-case NAME]
+#       [--expect-fail] [--drop-case NAME] [--duplicate-case NAME]
 #
 # Exit 0 only when every required case is present exactly once and passes.
 # `--expect-fail` inverts the verdict and is used by run_negative_controls.jl.
-# `--drop-case` deliberately omits a required case; it exists so the fail-closed
-# manifest can be shown to fail, and is a control-only hook.
+# `--drop-case` deliberately omits a required case and `--duplicate-case` records
+# one twice; both exist so the fail-closed manifest can be shown to fail, and are
+# control-only hooks.
 
 include(joinpath(@__DIR__, "qualify.jl"))
 

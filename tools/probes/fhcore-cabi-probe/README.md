@@ -67,9 +67,12 @@ julia --project=. run_negative_controls.jl \
   --fixtures-dir /abs/fixtures --fault-lib /abs/libfhcore-fault-injection.dylib
 ```
 
-`--lib` must be an absolute path. A bare name (`libfhcore.dylib`) is refused:
-`dlopen` would then search `PATH`, which is exactly the fallback this probe
-exists to rule out. There is no other discovery mechanism.
+`--lib` must be an absolute path, and the check is on the argument as given,
+before `abspath`/`expanduser`: a bare name (`libfhcore.dylib`) or a relative path
+is refused even when a file of that name exists in the working directory.
+`dlopen` on a bare name would resolve against the working directory, which is
+exactly the fallback this probe exists to rule out. There is no other discovery
+mechanism.
 
 ## Required cases
 
@@ -107,31 +110,54 @@ byte 1452 rather than a NUL-terminated or UTF-8-reinterpreted buffer.
 ## Negative controls
 
 `run_negative_controls.jl` compiles `controls/stub_fhcore.c` twice (the only C in
-the probe; it is test-only control infrastructure, never loaded by the package)
-and runs the same case runner with one deliberately bad input per control. Each
-control must fail closed, and must fail on the expected case:
+the probe; see "Control infrastructure language" below) and runs the same case
+runner with one deliberately bad input per control. Each control must fail
+closed, and must fail on the expected case:
 
 | Control | Expected failing case |
 | --- | --- |
 | missing library path | `library-load` |
-| bare library name | `library-load` |
+| bare library name, with a loadable library of that name present in the working directory | `library-load` |
 | header with one appended byte | `header-pin` |
 | stub library reporting ABI 0.3 | `abi-identity` |
 | stub library reporting engine 9.9.9 | `engine-version` |
 | missing fixtures directory | `validate-metadata-valid` |
 | `--fault-lib` omitted | `panic-boundary` |
 | `--drop-case panic-boundary` | `manifest-fail-closed` |
+| `--duplicate-case panic-boundary` | `manifest-fail-closed` |
 
 The stub exports every required symbol, so `wrong-abi` and `wrong-engine` fail
 on identity alone rather than being confounded by missing symbols. The
-`--drop-case` hook exists only to prove the manifest guard can fail.
+`--drop-case` and `--duplicate-case` hooks exist only to prove the manifest guard
+can fail: the first removes a required case, the second records one twice, and
+`manifest-fail-closed` rejects both instead of silently overwriting.
+
+### Control infrastructure language
+
+`controls/stub_fhcore.c` is the only non-Julia, non-Rust source in the probe. It
+is compiled by the host C compiler at control time and is never loaded by the
+supported package. Issue #20's acceptance criteria explicitly allow "Cargo/native
+compilers, package-build tools, workflow YAML, shell setup and artifact
+transport", and a C-ABI qualification needs a C linkable object to isolate one
+failure at a time; a Julia-only fake cannot produce a `dlopen`-able library with
+chosen `fh_*` definitions. Recorded here as the required justification for an
+otherwise-unrelated-language artifact.
 
 ## Measured host facts
 
-The receipt records `os`, `arch`, `julia` and `libc`. The authoring measurement
-is `Darwin` / `aarch64` / `1.13.4` / `Darwin system libc`. The probe is
-platform-neutral apart from the `dlopen` call and the `.dylib`/`.so` suffix
-used by the controls.
+The receipt records `os`, `arch`, `julia` and `libc`. Two native hosts have been
+measured, and both are green:
+
+| Host | os / arch / libc | Julia | Result |
+| --- | --- | --- | --- |
+| authoring host | Darwin / aarch64 / Darwin system libc | 1.13.4 | 15/15 cases, all 8 controls |
+| `ubuntu-latest` CI | Linux / x86_64 / glibc | 1.12.7 | 15/15 cases, all 8 controls |
+
+The two hosts produce different library digests (the Linux release artifact is
+`5b60e6c4f035f44bfa96d320a6ec31922ef26c82dd49244cd8020b2af0b7cf9e`), which is
+why the byte digest is recorded as evidence and the library's reported identity
+is what CI gates on. The probe is platform-neutral apart from the `dlopen` call
+and the `.dylib`/`.so` suffix used by the controls.
 
 ## musl / Alpine: NOT_RUN, with a narrow exception
 
