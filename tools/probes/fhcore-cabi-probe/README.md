@@ -137,9 +137,12 @@ can fail: the first removes a required case, the second records one twice, and
 Each control also requires its prerequisite cases to pass (for example
 `wrong-engine` requires `symbol-presence` and `abi-identity` to pass) and counts
 only cases that failed for a reason other than a skipped dependency, so a control
-cannot be satisfied by a collateral failure. Operational calls in the probe are
-gated on the library reporting the pinned identity, so a rejected library is never
-called with 0.4 signatures.
+cannot be satisfied by a collateral failure. The two manifest controls go further
+and require the manifest to fail for exactly their declared reason: the
+`absent`, `failing` and `duplicated` fields of its detail must match, so a
+dropped or duplicated case cannot hide behind unrelated failures. Operational
+calls in the probe are gated on the library reporting the pinned identity, so a
+rejected library is never called with 0.4 signatures.
 
 ### Control infrastructure language
 
@@ -159,8 +162,8 @@ measured, and both are green:
 
 | Host | os / arch / libc | Julia | Result |
 | --- | --- | --- | --- |
-| authoring host | Darwin / aarch64 / Darwin system libc | 1.13.4 | 15/15 cases, all 8 controls |
-| `ubuntu-latest` CI | Linux / x86_64 / glibc | 1.12.7 | 15/15 cases, all 8 controls |
+| authoring host | Darwin / aarch64 / Darwin system libc | 1.13.4 | 15/15 cases, all 11 controls |
+| `ubuntu-latest` CI | Linux / x86_64 / glibc | 1.12.7 | 15/15 cases, all 11 controls |
 
 The two hosts produce different library digests (the Linux release artifact is
 `5b60e6c4f035f44bfa96d320a6ec31922ef26c82dd49244cd8020b2af0b7cf9e`), which is

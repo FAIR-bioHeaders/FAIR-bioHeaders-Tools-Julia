@@ -63,35 +63,37 @@ function main(args)
                                 "fixtures-dir" => fixtures, "fault-lib" => faultlib)
 
         # (name, options, expected rejected case, prerequisites that must pass,
-        #  working directory for the run)
+        #  working directory for the run, expected manifest reason)
         controls = [
             ("missing-library", merge(base, Dict{String,Any}("lib" => "/nonexistent/libfhcore.dylib")),
-             ["library-load"], String[], nothing),
+             ["library-load"], String[], nothing, nothing),
             ("non-library-file", merge(base, Dict{String,Any}("lib" => notalib)),
-             ["library-load"], String[], nothing),
+             ["library-load"], String[], nothing, nothing),
             ("bare-name-refused", merge(base, Dict{String,Any}("lib" => bare_name)),
-             ["library-load"], String[], tmp),
+             ["library-load"], String[], tmp, nothing),
             ("header-drift", merge(base, Dict{String,Any}("header" => drifted)),
-             ["header-pin"], ["library-load"], nothing),
+             ["header-pin"], ["library-load"], nothing, nothing),
             ("wrong-abi", merge(base, Dict{String,Any}("lib" => abi_stub)),
-             ["abi-identity"], ["library-load", "symbol-presence", "engine-version"], nothing),
+             ["abi-identity"], ["library-load", "symbol-presence", "engine-version"], nothing, nothing),
             ("wrong-engine", merge(base, Dict{String,Any}("lib" => ver_stub)),
-             ["engine-version"], ["library-load", "symbol-presence", "abi-identity"], nothing),
+             ["engine-version"], ["library-load", "symbol-presence", "abi-identity"], nothing, nothing),
             ("missing-fixture", merge(base, Dict{String,Any}("fixtures-dir" => "/nonexistent")),
              ["validate-metadata-valid"],
-             ["library-load", "symbol-presence", "abi-identity", "engine-version"], nothing),
+             ["library-load", "symbol-presence", "abi-identity", "engine-version"], nothing, nothing),
             ("missing-fault-lib", merge(base, Dict{String,Any}("fault-lib" => "")),
-             ["panic-boundary"], ["library-load", "symbol-presence", "abi-identity", "engine-version"], nothing),
+             ["panic-boundary"], ["library-load", "symbol-presence", "abi-identity", "engine-version"], nothing, nothing),
             ("wrong-fault-build", merge(base, Dict{String,Any}("fault-lib" => lib)),
-             ["panic-boundary"], ["library-load", "symbol-presence", "abi-identity", "engine-version"], nothing),
+             ["panic-boundary"], ["library-load", "symbol-presence", "abi-identity", "engine-version"], nothing, nothing),
             ("dropped-required-case", merge(base, Dict{String,Any}("drop-case" => ["panic-boundary"])),
-             ["manifest-fail-closed"], String[], nothing),
+             ["manifest-fail-closed"], String[], nothing,
+             Dict("absent" => "panic-boundary", "failing" => "", "duplicated" => "")),
             ("duplicated-required-case", merge(base, Dict{String,Any}("duplicate-case" => ["panic-boundary"])),
-             ["manifest-fail-closed"], String[], nothing),
+             ["manifest-fail-closed"], String[], nothing,
+             Dict("absent" => "", "failing" => "", "duplicated" => "panic-boundary")),
         ]
 
         failures = String[]
-        for (name, copts, expected, prereqs, rundir) in controls
+        for (name, copts, expected, prereqs, rundir, manifest_expect) in controls
             res = rundir === nothing ? run_cases(copts) : cd(() -> run_cases(copts), rundir)
             cases = res.receipt["cases"]
             # A case that failed only because a dependency was skipped is not the
@@ -102,6 +104,17 @@ function main(args)
                             if v["ok"] == false && startswith(v["detail"], "skipped")])
             prereq_failures = sort([k for k in prereqs if cases[k]["ok"] != true])
             isolated = any(e -> e in rejected, expected)
+            # A manifest control must fail for exactly its declared reason, not
+            # because unrelated cases also failed.
+            reason_ok = true
+            if manifest_expect !== nothing
+                detail = cases["manifest-fail-closed"]["detail"]
+                for key in ("absent", "failing", "duplicated")
+                    m = match(Regex("$key=([^ ]*)"), detail)
+                    got = m === nothing ? "" : m.captures[1]
+                    got == manifest_expect[key] || (reason_ok = false)
+                end
+            end
             if res.ok
                 println(stderr, "CONTROL FAILED $name: the probe passed a deliberately bad input")
                 push!(failures, name)
@@ -111,6 +124,10 @@ function main(args)
             elseif !isolated
                 println(stderr, "CONTROL WEAK $name: expected $expected among the rejected cases, " *
                                  "rejected=$rejected skipped=$skipped")
+                push!(failures, name)
+            elseif !reason_ok
+                println(stderr, "CONTROL WEAK $name: the manifest failed for the wrong reason: " *
+                                 cases["manifest-fail-closed"]["detail"])
                 push!(failures, name)
             else
                 println(stderr, "CONTROL OK $name: failed on $expected")
