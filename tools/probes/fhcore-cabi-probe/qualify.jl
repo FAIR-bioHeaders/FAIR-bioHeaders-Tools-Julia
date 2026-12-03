@@ -65,11 +65,13 @@ function parse_cli_args(args)
     return opts
 end
 
-function skip_reason(loaded_ok::Bool, missing::Vector{String}, fixture_ok::Bool, fixture_path::String = "")
+function skip_reason(loaded_ok::Bool, missing::Vector{String}, identity_ok::Bool,
+                     fixture_ok::Bool, fixture_path::String = "")
     loaded_ok || return "skipped: library did not load"
     if !isempty(missing)
         return "skipped: library is missing required symbols: " * join(missing, ",")
     end
+    identity_ok || return "skipped: library identity does not match the pin"
     fixture_ok || return "missing fixture: $fixture_path"
     return "skipped"
 end
@@ -132,7 +134,13 @@ function run_cases(opts)
     meta = yaml_ok ? FhcoreCabiProbe.read_bytes(yaml_path) : UInt8[]
     fasta = fasta_ok ? FhcoreCabiProbe.read_bytes(fasta_path) : UInt8[]
 
-    if loaded.ok && isempty(missing) && yaml_ok
+    # Symbol presence alone does not establish ABI compatibility, so no
+    # operational call is made unless the library reports the pinned identity.
+    identity_ok = loaded.ok && identity !== nothing && identity.ok &&
+                  (identity.major, identity.minor) == FhcoreCabiProbe.EXPECTED_ABI &&
+                  identity.version == FhcoreCabiProbe.EXPECTED_ENGINE
+
+    if loaded.ok && isempty(missing) && identity_ok && yaml_ok
         eng = FhcoreCabiProbe.new_engine(libh)
 
         v = FhcoreCabiProbe.verify_bytes(libh, eng.engine, FhcoreCabiProbe.FH_OP_VALIDATE,
@@ -200,16 +208,18 @@ function run_cases(opts)
         FhcoreCabiProbe.free_result(libh, v_own.result)
         FhcoreCabiProbe.free_error(libh, v_own.err)
         FhcoreCabiProbe.free_engine(libh, eng.engine)
-        FhcoreCabiProbe.free_result(libh, C_NULL)
-        FhcoreCabiProbe.free_error(libh, C_NULL)
-        FhcoreCabiProbe.free_engine(libh, C_NULL)
-        FhcoreCabiProbe.free_options(libh, C_NULL)
+        # Call the native entry points directly with NULL: the `free_*` helpers
+        # short-circuit in Julia, which would not exercise the native no-op.
+        FhcoreCabiProbe.native_free_result(libh, C_NULL)
+        FhcoreCabiProbe.native_free_error(libh, C_NULL)
+        FhcoreCabiProbe.native_free_engine(libh, C_NULL)
+        FhcoreCabiProbe.native_free_options(libh, C_NULL)
         eng2 = FhcoreCabiProbe.new_engine(libh)
         v_own2 = FhcoreCabiProbe.verify_bytes(libh, eng2.engine, FhcoreCabiProbe.FH_OP_VALIDATE,
                                               FhcoreCabiProbe.FH_C_METADATA_YAML, meta)
         record("ownership-deallocation",
                v_own.rc == FhcoreCabiProbe.FH_OK && eng2.ok && v_own2.rc == FhcoreCabiProbe.FH_OK,
-               "first=$(v_own.rc) second-after-free=$(v_own2.rc) null-frees=no-op")
+               "first=$(v_own.rc) second-after-free=$(v_own2.rc) native-null-frees=no-op")
         FhcoreCabiProbe.free_result(libh, v_own2.result)
         FhcoreCabiProbe.free_error(libh, v_own2.err)
         FhcoreCabiProbe.free_engine(libh, eng2.engine)
@@ -233,11 +243,11 @@ function run_cases(opts)
     else
         for name in ("validate-metadata-valid", "bytes-nul-non-utf8", "rooted-buffer-lifetime",
                      "ownership-deallocation", "structured-errors")
-            record(name, false, skip_reason(loaded.ok, missing, yaml_ok, yaml_path))
+            record(name, false, skip_reason(loaded.ok, missing, identity_ok, yaml_ok, yaml_path))
         end
     end
 
-    if loaded.ok && isempty(missing) && fasta_ok
+    if loaded.ok && isempty(missing) && identity_ok && fasta_ok
         engf = FhcoreCabiProbe.new_engine(libh)
         vf = FhcoreCabiProbe.verify_bytes(libh, engf.engine, FhcoreCabiProbe.FH_OP_VERIFY,
                                           FhcoreCabiProbe.FH_C_FASTA, fasta)
@@ -249,10 +259,10 @@ function run_cases(opts)
         FhcoreCabiProbe.free_error(libh, vf.err)
         FhcoreCabiProbe.free_engine(libh, engf.engine)
     else
-        record("verify-fasta-checksum", false, skip_reason(loaded.ok, missing, fasta_ok, fasta_path))
+        record("verify-fasta-checksum", false, skip_reason(loaded.ok, missing, identity_ok, fasta_ok, fasta_path))
     end
 
-    if loaded.ok && isempty(missing)
+    if loaded.ok && isempty(missing) && identity_ok
         engc = FhcoreCabiProbe.new_engine(libh)
         if engc.ok
             caps = FhcoreCabiProbe.capabilities(libh, engc.engine)
@@ -270,20 +280,31 @@ function run_cases(opts)
         end
         FhcoreCabiProbe.free_engine(libh, engc.engine)
     else
-        record("capability-enumeration", false, skip_reason(loaded.ok, missing, true))
+        record("capability-enumeration", false, skip_reason(loaded.ok, missing, identity_ok, true))
     end
 
     if !isempty(faultlib)
         fl = FhcoreCabiProbe.load_library(faultlib)
         if fl.ok
-            err = Ref{Ptr{Cvoid}}(C_NULL)
-            fptr = Libdl.dlsym(fl.lib.handle, "fh_test_panic")
-            rc = fptr == C_NULL ? -1 : ccall(fptr, Cint, (Ptr{Ptr{Cvoid}},), err)
-            msg = FhcoreCabiProbe.error_message(fl.lib, err[])
-            FhcoreCabiProbe.free_error(fl.lib, err[])
-            record("panic-boundary",
-                   rc == FhcoreCabiProbe.FH_E_INTERNAL && !isempty(msg),
-                   "rc=$(rc) message=\"$(msg)\" (process survived)")
+            fid = FhcoreCabiProbe.abi_identity(fl.lib)
+            fident_ok = fid.ok && (fid.major, fid.minor) == FhcoreCabiProbe.EXPECTED_ABI &&
+                        fid.version == FhcoreCabiProbe.EXPECTED_ENGINE
+            fptr = Libdl.dlsym_e(fl.lib.handle, "fh_test_panic")
+            if !fident_ok
+                record("panic-boundary", false,
+                       "fault-injection library identity ABI $(fid.major).$(fid.minor) engine $(fid.version) does not match the pin")
+            elseif fptr == C_NULL
+                record("panic-boundary", false,
+                       "fault-injection library exports no fh_test_panic (wrong build?): " * fl.lib.path)
+            else
+                err = Ref{Ptr{Cvoid}}(C_NULL)
+                rc = ccall(fptr, Cint, (Ptr{Ptr{Cvoid}},), err)
+                msg = FhcoreCabiProbe.error_message(fl.lib, err[])
+                FhcoreCabiProbe.free_error(fl.lib, err[])
+                record("panic-boundary",
+                       rc == FhcoreCabiProbe.FH_E_INTERNAL && !isempty(msg),
+                       "rc=$(rc) message=\"$(msg)\" (process survived)")
+            end
         else
             record("panic-boundary", false, "fault-injection library unavailable: " * fl.detail)
         end

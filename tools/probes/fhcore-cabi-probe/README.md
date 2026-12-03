@@ -117,12 +117,14 @@ closed, and must fail on the expected case:
 | Control | Expected failing case |
 | --- | --- |
 | missing library path | `library-load` |
+| absolute path to a non-library file | `library-load` |
 | bare library name, with a loadable library of that name present in the working directory | `library-load` |
 | header with one appended byte | `header-pin` |
 | stub library reporting ABI 0.3 | `abi-identity` |
 | stub library reporting engine 9.9.9 | `engine-version` |
 | missing fixtures directory | `validate-metadata-valid` |
 | `--fault-lib` omitted | `panic-boundary` |
+| release library passed as `--fault-lib` (no `fh_test_panic`) | `panic-boundary` |
 | `--drop-case panic-boundary` | `manifest-fail-closed` |
 | `--duplicate-case panic-boundary` | `manifest-fail-closed` |
 
@@ -131,6 +133,13 @@ on identity alone rather than being confounded by missing symbols. The
 `--drop-case` and `--duplicate-case` hooks exist only to prove the manifest guard
 can fail: the first removes a required case, the second records one twice, and
 `manifest-fail-closed` rejects both instead of silently overwriting.
+
+Each control also requires its prerequisite cases to pass (for example
+`wrong-engine` requires `symbol-presence` and `abi-identity` to pass) and counts
+only cases that failed for a reason other than a skipped dependency, so a control
+cannot be satisfied by a collateral failure. Operational calls in the probe are
+gated on the library reporting the pinned identity, so a rejected library is never
+called with 0.4 signatures.
 
 ### Control infrastructure language
 

@@ -177,7 +177,7 @@ function load_library(path::AbstractString)
                                     detail = "library path must be absolute as given (no bare-name, relative or PATH fallback): $raw")
     abs = abspath(expanduser(raw))
     isfile(abs) || return (ok = false, lib = nothing, detail = "no such file: $abs")
-    handle = Libdl.dlopen(abs)
+    handle = Libdl.dlopen_e(abs)
     handle == C_NULL && return (ok = false, lib = nothing, detail = "dlopen failed: $abs")
     f = Dict{Symbol,Ptr{Cvoid}}()
     for sym in REQUIRED_SYMBOLS
@@ -242,6 +242,14 @@ free_result(lib, r) = r == C_NULL || ccall(lib.f[:fh_result_free], Cvoid, (Ptr{C
 free_error(lib, e) = e == C_NULL || ccall(lib.f[:fh_error_free], Cvoid, (Ptr{Cvoid},), e)
 free_engine(lib, e) = e == C_NULL || ccall(lib.f[:fh_engine_free], Cvoid, (Ptr{Cvoid},), e)
 free_options(lib, o) = o == C_NULL || ccall(lib.f[:fh_options_free], Cvoid, (Ptr{Cvoid},), o)
+
+# The `free_*` helpers above deliberately short-circuit on NULL, so a control
+# that wants to qualify the *native* NULL handling must call the entry points
+# directly. These do not short-circuit.
+native_free_result(lib, r) = ccall(lib.f[:fh_result_free], Cvoid, (Ptr{Cvoid},), r)
+native_free_error(lib, e) = ccall(lib.f[:fh_error_free], Cvoid, (Ptr{Cvoid},), e)
+native_free_engine(lib, e) = ccall(lib.f[:fh_engine_free], Cvoid, (Ptr{Cvoid},), e)
+native_free_options(lib, o) = ccall(lib.f[:fh_options_free], Cvoid, (Ptr{Cvoid},), o)
 
 """
     verify_bytes(lib, engine, op, container, data) -> NamedTuple

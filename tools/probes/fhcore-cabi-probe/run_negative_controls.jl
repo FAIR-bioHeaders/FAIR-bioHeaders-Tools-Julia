@@ -54,42 +54,63 @@ function main(args)
         # control now proves the refusal happens even when the file is there.
         bare_name = Sys.isapple() ? "libfhcore.dylib" : "libfhcore.so"
         cp(lib, joinpath(tmp, bare_name))
+        notalib = joinpath(tmp, "notalib.dat")
+        open(notalib, "w") do io
+            write(io, "this is not a shared library\n")
+        end
 
         base = Dict{String,Any}("lib" => lib, "header" => header,
                                 "fixtures-dir" => fixtures, "fault-lib" => faultlib)
 
-        # (name, options, expected failing case, working directory for the run)
+        # (name, options, expected rejected case, prerequisites that must pass,
+        #  working directory for the run)
         controls = [
             ("missing-library", merge(base, Dict{String,Any}("lib" => "/nonexistent/libfhcore.dylib")),
-             ["library-load"], nothing),
+             ["library-load"], String[], nothing),
+            ("non-library-file", merge(base, Dict{String,Any}("lib" => notalib)),
+             ["library-load"], String[], nothing),
             ("bare-name-refused", merge(base, Dict{String,Any}("lib" => bare_name)),
-             ["library-load"], tmp),
+             ["library-load"], String[], tmp),
             ("header-drift", merge(base, Dict{String,Any}("header" => drifted)),
-             ["header-pin"], nothing),
+             ["header-pin"], ["library-load"], nothing),
             ("wrong-abi", merge(base, Dict{String,Any}("lib" => abi_stub)),
-             ["abi-identity"], nothing),
+             ["abi-identity"], ["library-load", "symbol-presence", "engine-version"], nothing),
             ("wrong-engine", merge(base, Dict{String,Any}("lib" => ver_stub)),
-             ["engine-version"], nothing),
+             ["engine-version"], ["library-load", "symbol-presence", "abi-identity"], nothing),
             ("missing-fixture", merge(base, Dict{String,Any}("fixtures-dir" => "/nonexistent")),
-             ["validate-metadata-valid"], nothing),
+             ["validate-metadata-valid"],
+             ["library-load", "symbol-presence", "abi-identity", "engine-version"], nothing),
             ("missing-fault-lib", merge(base, Dict{String,Any}("fault-lib" => "")),
-             ["panic-boundary"], nothing),
+             ["panic-boundary"], ["library-load", "symbol-presence", "abi-identity", "engine-version"], nothing),
+            ("wrong-fault-build", merge(base, Dict{String,Any}("fault-lib" => lib)),
+             ["panic-boundary"], ["library-load", "symbol-presence", "abi-identity", "engine-version"], nothing),
             ("dropped-required-case", merge(base, Dict{String,Any}("drop-case" => ["panic-boundary"])),
-             ["manifest-fail-closed"], nothing),
+             ["manifest-fail-closed"], String[], nothing),
             ("duplicated-required-case", merge(base, Dict{String,Any}("duplicate-case" => ["panic-boundary"])),
-             ["manifest-fail-closed"], nothing),
+             ["manifest-fail-closed"], String[], nothing),
         ]
 
         failures = String[]
-        for (name, copts, expected, rundir) in controls
+        for (name, copts, expected, prereqs, rundir) in controls
             res = rundir === nothing ? run_cases(copts) : cd(() -> run_cases(copts), rundir)
-            failed_cases = sort([k for (k, v) in res.receipt["cases"] if v["ok"] == false])
-            isolated = any(e -> e in failed_cases, expected)
+            cases = res.receipt["cases"]
+            # A case that failed only because a dependency was skipped is not the
+            # targeted rejection; count it separately.
+            rejected = sort([k for (k, v) in cases
+                             if v["ok"] == false && !startswith(v["detail"], "skipped")])
+            skipped = sort([k for (k, v) in cases
+                            if v["ok"] == false && startswith(v["detail"], "skipped")])
+            prereq_failures = sort([k for k in prereqs if cases[k]["ok"] != true])
+            isolated = any(e -> e in rejected, expected)
             if res.ok
                 println(stderr, "CONTROL FAILED $name: the probe passed a deliberately bad input")
                 push!(failures, name)
+            elseif !isempty(prereq_failures)
+                println(stderr, "CONTROL WEAK $name: prerequisite case(s) did not pass: $prereq_failures")
+                push!(failures, name)
             elseif !isolated
-                println(stderr, "CONTROL WEAK $name: failed, but not on the expected case $expected (failed: $failed_cases)")
+                println(stderr, "CONTROL WEAK $name: expected $expected among the rejected cases, " *
+                                 "rejected=$rejected skipped=$skipped")
                 push!(failures, name)
             else
                 println(stderr, "CONTROL OK $name: failed on $expected")
