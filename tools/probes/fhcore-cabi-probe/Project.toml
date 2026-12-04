@@ -1,0 +1,11 @@
+name = "FhcoreCabiProbe"
+uuid = "77dbef7c-fa65-4d87-aaf2-2d46d5e696e6"
+authors = ["FAIR-bioHeaders contributors"]
+version = "0.0.0"
+
+[deps]
+SHA = "ea8e919c-243c-51af-8825-aaa63cd721ce"
+
+[compat]
+SHA = "0.7, 1"
+julia = "1.12"
