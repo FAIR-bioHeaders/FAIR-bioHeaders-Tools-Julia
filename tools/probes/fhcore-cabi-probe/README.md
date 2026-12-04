@@ -76,8 +76,9 @@ mechanism.
 
 ## Required cases
 
-The receipt lists 14 required cases plus `manifest-fail-closed`, the fail-closed
-guard over the other 14 and over its own presence. Any absent, duplicated or
+The initial receipt listed 14 required cases plus `manifest-fail-closed`.
+The December 4 extension below is operative and adds source, artifact and bundle
+pins; the guard is itself required by native receipt validation. Any absent, duplicated or
 failing case fails the run.
 
 | Case | What it qualifies |
@@ -86,7 +87,7 @@ failing case fails the run.
 | `header-pin` | header SHA-256 equals the pinned cbindgen output |
 | `abi-identity` | `fh_abi_major`/`fh_abi_minor` == 0.4 |
 | `engine-version` | `fh_engine_version` == `0.4.0` |
-| `symbol-presence` | all 20 resolved `fh_*` symbols present |
+| `symbol-presence` | all 21 resolved `fh_*` symbols present |
 | `capability-enumeration` | 4 capability kinds; `metadata-yaml`/`metadata-json` containers; `R3`,`R4`,`V5`,`V6` rules |
 | `validate-metadata-valid` | YAML `VALIDATE` → `FH_OUTCOME_VALID`, schema layer pass, schema SHA-256 pinned |
 | `verify-fasta-checksum` | FASTA `VERIFY` → valid and checksum tri-state `1` (matched) |
@@ -178,15 +179,15 @@ and the `.dylib`/`.so` suffix used by the controls.
 * The family's existing Alpine image (`fh-core-alpine:acceptance-…`, Alpine
   3.22.8, aarch64) is musl (`/lib/ld-musl-aarch64.so.1`) and ships a **static**
   `/usr/local/lib/libfhcore.a`; it contains **no Julia runtime**.
-* There is no official Julia musl runtime, and no Yggdrasil/JLL artifact for
+* No matching current official Julia musl runtime is qualified here, and no Yggdrasil/JLL artifact for
   this wrapper exists yet (issue #21). A glibc Julia cannot load a musl-built
   shared object.
 
 So the real distribution path is the issue #21 path: a BinaryBuilder/Yggdrasil
 JLL artifact built per-target, with a Julia runtime matching that target's libc.
 The narrow exception to document for a slim Alpine image is: **an Alpine image
-may carry the pinned core as a static archive and a matching musl Julia runtime
-only if that combination is measured natively first.** Until then, Alpine/musl
+needs a matching musl Julia runtime and a loadable C-ABI product, measured
+natively first (a static archive by itself cannot be loaded by this probe).** Until then, Alpine/musl
 is an experimental, unsupported target and a cross-build or import-only success
 is not evidence.
 
@@ -203,3 +204,80 @@ it from the Darwin result.
 * No Python, no package publication, no artifact deposit, no deployment.
 * The library is loaded from an explicit absolute path only. No bare name, no
   `PATH`, no system library.
+
+## December 4 qualification extension (same disposable probe)
+
+The earlier 15-case/11-control measurements above are historical evidence, not
+receipts for this extension. The current runner requires **17 named cases plus
+the manifest guard (18 total)**. New required cases are `source-pin`,
+`library-digest` and `bundle-identity`.
+
+The source checkout must be a clean tracked tree at
+`23c2ccd198e709fbb948fc013074647234409766`, and its bundle manifest must have
+SHA-256 `e4069b5663d5922eb8e4cbe76bff09300fd4cd9a8390776ff36e61d49d14724b`.
+The existing `fh_result_provenance` export supplies the measured
+`fhb-e4069b5663d5922e` bundle ID and full manifest digest; no ABI export is added.
+The library must be outside **both the Julia repository and the declared core
+source tree**, resolving symlinks before checking containment.
+
+Add these required arguments to **both** commands in Running:
+
+```sh
+--core-source-root /abs/clean-pinned-Tools-checkout \
+--lib-sha256 <trusted-release-library-sha256> \
+--fault-sha256 <trusted-test-only-library-sha256>
+```
+
+For the already measured Darwin libraries, the two SHA-256 values in the
+Artifact prerequisite table are the pins. The runner verifies each hash **before
+`dlopen`**; it does not discover or bless a new hash itself. CI binds hashes
+immediately after a clean pinned-source `--locked` build and passes them to the
+separate qualification phase. The build executes from the core checkout so its
+pinned Rust toolchain is selected. This checks the chosen source and artifact
+separately: a common header or self-reported version alone cannot attest which
+implementation produced a binary. Source-to-binary provenance still relies on
+the trusted build/recorded artifact receipt; cross-host byte reproducibility is
+not claimed. Do not substitute an arbitrary system library and compute a new
+pin at verification time.
+
+The new controls cover wrong/missing library pins, wrong fault-library pins,
+missing source, wrong bundle ID/digest, an inside-source library and zero recorded
+cases. Julia-native accounting controls reject absent, empty, skipped/not-run,
+non-boolean and duplicated results. The native receipt validator also rejects
+empty receipts, zero recorded counts, duplicate fields, missing bundle identity
+and unbound artifact digests. Receipt JSON escapes all 32 C0 characters. CI uses
+`check_receipt.jl` rather than shell parsing to decide whether a receipt passes.
+There are 30 named negative/receipt controls; the runner requires all 30 unique
+controls to execute successfully. With `--out CONTROLS.json` it also emits their
+Julia-native receipt, which CI uploads separately from the 18-case receipt.
+
+**Panic boundary:** the test covers Rust unwinding contained by the existing
+C-ABI guard and returned as `FH_E_INTERNAL`. It does not establish recovery from
+abort/OOM, `panic=abort`, double panic or panic during unwinding, stack overflow,
+signals, unsafe/FFI memory corruption or an incompatible native signature.
+
+### Runtime and JLL prerequisites, checked December 4
+
+- The current [official Julia 1.13.4 manual downloads](https://julialang.org/downloads/manual-downloads/)
+  list Linux glibc x86 and ARM builds; they do not list a matching musl runtime.
+  This is a statement about the selected current distribution, not a claim that
+  no historical/community musl Julia has ever existed.
+- [JLL products](https://docs.binarybuilder.org/stable/jll/) are per-target
+  artifacts with `Artifacts.toml` hashes and generated platform wrappers. A
+  future `libfhcore` LibraryProduct must match the Julia runtime's CPU, OS and
+  libc, and report the exact accepted ABI/engine/bundle. No family JLL has been
+  submitted or published by this probe.
+- A static `libfhcore.a` in the existing Alpine core image is **not** a shared
+  library that Julia can `dlopen`. A tested musl runtime plus a matching loadable
+  C-ABI library (or separately reviewed static-link arrangement) is still needed.
+  This is not a blanket assertion that Rust/musl cannot produce a shared object.
+- The narrow interim exception is a **glibc slim runtime** with an official Julia
+  runtime and matching glibc C-ABI artifact. The existing native Linux x86_64
+  receipt qualifies that host's boundary; it does not qualify a new container.
+  Alpine/musl and an arm64 Linux/container/JLL path remain NOT_RUN here until
+  native installed-runtime measurements exist. No emulation or cross-build is
+  credited as native support.
+
+Current pre-G1 supported-package tests, schemas, fixtures, public API and Julia
+floor are unchanged. No production wrapper scaffolding, Yggdrasil/General/JLL
+submission or image push is part of this extension.

@@ -12,12 +12,15 @@ using Libdl
 # manifest case at the end is the fail-closed guard over this list.
 const REQUIRED_CASES = (
     "library-load",
+    "library-digest",
+    "source-pin",
     "header-pin",
     "abi-identity",
     "engine-version",
     "symbol-presence",
     "capability-enumeration",
     "validate-metadata-valid",
+    "bundle-identity",
     "verify-fasta-checksum",
     "bytes-nul-non-utf8",
     "rooted-buffer-lifetime",
@@ -76,6 +79,46 @@ function skip_reason(loaded_ok::Bool, missing::Vector{String}, identity_ok::Bool
     return "skipped"
 end
 
+function source_identity(root)
+    FhcoreCabiProbe.is_absolute_path(root) && isdir(root) ||
+        return (ok=false, commit="", detail="required absolute --core-source-root is missing")
+    try
+        commit = strip(read(`git -C $root rev-parse HEAD`, String))
+        dirty = read(`git -C $root status --porcelain --untracked-files=no`, String)
+        bundle = joinpath(root, "crates", "fair-bioheaders-tools-bundles", "data", "bundle.json")
+        bundle_ok = isfile(bundle) && FhcoreCabiProbe.sha256_file(bundle) == FhcoreCabiProbe.EXPECTED_BUNDLE_SHA256
+        ok = commit == FhcoreCabiProbe.EXPECTED_SOURCE && isempty(dirty) && bundle_ok
+        return (ok=ok, commit=commit, detail="source=$commit clean=$(isempty(dirty)) bundle-resource=$bundle_ok")
+    catch error
+        return (ok=false, commit="", detail="cannot verify pinned source: $(sprint(showerror, error))")
+    end
+end
+
+function outside_tree(path, root)
+    isfile(path) && isdir(root) || return false
+    relative = relpath(realpath(path), realpath(root))
+    parts = splitpath(relative)
+    return isabspath(relative) || (!isempty(parts) && first(parts) == "..")
+end
+
+# Native receipt accounting. A true flag with a skipped outcome cannot earn a
+# pass, nor can an empty/extra/duplicated set or an integer masquerading as Bool.
+function manifest_verdict(results, duplicates=String[])
+    absent = [n for n in REQUIRED_CASES if !haskey(results, n)]
+    skipped = [n for n in REQUIRED_CASES if haskey(results, n) &&
+               (startswith(lowercase(strip(string(get(results[n], "detail", "")))), "skipped") ||
+                lowercase(string(get(results[n], "status", ""))) in ("skipped", "not-run", "not_run"))]
+    failing = [n for n in REQUIRED_CASES if haskey(results, n) &&
+               (get(results[n], "ok", nothing) !== true || get(results[n], "status", "") != "pass" || n in skipped)]
+    unexpected = setdiff(collect(keys(results)), collect(REQUIRED_CASES))
+    ok = !isempty(REQUIRED_CASES) && isempty(absent) && isempty(failing) && isempty(duplicates) &&
+         isempty(unexpected) && length(results) == length(REQUIRED_CASES)
+    detail = "required=$(length(REQUIRED_CASES)) recorded=$(length(results)) " *
+             "absent=$(join(absent, ",")) failing=$(join(failing, ",")) duplicated=$(join(duplicates, ",")) " *
+             "skipped=$(join(skipped, ",")) unexpected=$(join(unexpected, ","))"
+    return (ok=ok, detail=detail)
+end
+
 """
     run_cases(opts) -> (ok::Bool, receipt::Dict)
 
@@ -89,17 +132,29 @@ function run_cases(opts)
     header = get(opts, "header", "")
     fixtures = get(opts, "fixtures-dir", "")
     faultlib = get(opts, "fault-lib", "")
+    lib_sha = get(opts, "lib-sha256", "")
+    fault_sha = get(opts, "fault-sha256", "")
+    core_root = get(opts, "core-source-root", "")
     out = get(opts, "out", "")
     dropped = Set(get(opts, "drop-case", String[]))
 
     results = Dict{String,Any}()
     duplicates = String[]
+    bundle_id = ""
+    bundle_sha256 = ""
     record(name, ok, detail) = begin
         haskey(results, name) && push!(duplicates, name)
-        results[name] = Dict("ok" => ok, "detail" => detail)
+        status = startswith(lowercase(strip(detail)), "skipped") ? "not-run" : (ok === true ? "pass" : "fail")
+        results[name] = Dict("ok" => ok, "status" => status, "detail" => detail)
     end
 
-    loaded = FhcoreCabiProbe.load_library(lib)
+    source = source_identity(core_root)
+    record("source-pin", source.ok, source.detail)
+    digest_ok = isfile(lib) && occursin(r"^[0-9a-f]{64}$", lib_sha) &&
+                FhcoreCabiProbe.sha256_file(lib) == lib_sha
+    record("library-digest", digest_ok, digest_ok ? "verified independently supplied SHA-256 $lib_sha" :
+           "required library digest pin missing, mismatched, or library absent")
+    loaded = FhcoreCabiProbe.load_library(lib; expected_sha256=lib_sha)
     record("library-load", loaded.ok, loaded.detail)
     libh = loaded.lib
 
@@ -150,6 +205,13 @@ function run_cases(opts)
                v.schema_status == FhcoreCabiProbe.FH_STATUS_PASS &&
                v.sha256 == FhcoreCabiProbe.EXPECTED_SCHEMA_SHA256,
                "outcome=$(v.outcome) schema-status=$(v.schema_status) schema-sha256=$(v.sha256)")
+        record("bundle-identity",
+               v.bundle_id == get(opts, "expected-bundle-id", FhcoreCabiProbe.EXPECTED_BUNDLE_ID) &&
+               v.bundle_sha256 == get(opts, "expected-bundle-sha256", FhcoreCabiProbe.EXPECTED_BUNDLE_SHA256),
+               "bundle=$(v.bundle_id) manifest-sha256=$(v.bundle_sha256)")
+        # Copy provenance into Julia-owned values before releasing the result.
+        bundle_id = v.bundle_id
+        bundle_sha256 = v.bundle_sha256
         FhcoreCabiProbe.free_result(libh, v.result)
         FhcoreCabiProbe.free_error(libh, v.err)
 
@@ -241,7 +303,7 @@ function run_cases(opts)
         FhcoreCabiProbe.free_error(libh, v_bado.err)
         FhcoreCabiProbe.free_engine(libh, eng3.engine)
     else
-        for name in ("validate-metadata-valid", "bytes-nul-non-utf8", "rooted-buffer-lifetime",
+        for name in ("validate-metadata-valid", "bundle-identity", "bytes-nul-non-utf8", "rooted-buffer-lifetime",
                      "ownership-deallocation", "structured-errors")
             record(name, false, skip_reason(loaded.ok, missing, identity_ok, yaml_ok, yaml_path))
         end
@@ -284,7 +346,7 @@ function run_cases(opts)
     end
 
     if !isempty(faultlib)
-        fl = FhcoreCabiProbe.load_library(faultlib)
+        fl = FhcoreCabiProbe.load_library(faultlib; expected_sha256=fault_sha)
         if fl.ok
             fid = FhcoreCabiProbe.abi_identity(fl.lib)
             fident_ok = fid.ok && (fid.major, fid.minor) == FhcoreCabiProbe.EXPECTED_ABI &&
@@ -316,10 +378,9 @@ function run_cases(opts)
         libdir = dirname(libh.path)
         probe_dir = normpath(@__DIR__)
         repo_root = normpath(joinpath(@__DIR__, "..", "..", ".."))
-        outside = !startswith(libdir * "/", probe_dir * "/")
+        outside = outside_tree(libh.path, repo_root) && outside_tree(libh.path, core_root)
         record("installed-discovery-outside-source", outside,
-               "library directory $libdir outside probe package $probe_dir " *
-               "(inside repository: $(startswith(libdir * "/", repo_root * "/")))")
+               "library is outside the Julia repository and declared core source tree: $outside")
     else
         record("installed-discovery-outside-source", false, "skipped: library did not load")
     end
@@ -338,29 +399,33 @@ function run_cases(opts)
             record(name, results[name]["ok"], results[name]["detail"])
         end
     end
-    names = sort(collect(keys(results)))
-    absent = [n for n in REQUIRED_CASES if !haskey(results, n)]
-    failing = [n for n in REQUIRED_CASES if haskey(results, n) && results[n]["ok"] == false]
-    record("manifest-fail-closed",
-           isempty(absent) && isempty(failing) && isempty(duplicates) &&
-           length(names) == length(REQUIRED_CASES),
-           "required=$(length(REQUIRED_CASES)) recorded=$(length(names)) " *
-           "absent=$(join(absent, ",")) failing=$(join(failing, ",")) duplicated=$(join(duplicates, ","))")
+    manifest = manifest_verdict(results, duplicates)
+    record("manifest-fail-closed", manifest.ok, manifest.detail)
 
     receipt = Dict(
-        "probe" => "fhcore-cabi-probe v1",
+        "probe" => "fhcore-cabi-probe v2",
         "issues" => "FAIR-bioHeaders/FAIR-bioHeaders-Tools-Julia#20 / #21",
         "generated" => string(Dates.now(Dates.UTC)),
         "host" => Dict(
             "os" => string(Sys.KERNEL),
             "arch" => string(Sys.ARCH),
             "julia" => string(VERSION),
+            "machine" => Sys.MACHINE,
             "libc" => Sys.isapple() ? "Darwin system libc" :
-                     (Sys.islinux() ? (isfile("/proc/self/maps") && occursin("musl", read("/proc/self/maps", String)) ? "musl" : "glibc") : "unknown"),
+                     (Sys.islinux() && isfile("/proc/self/maps") ?
+                      (occursin("musl", read("/proc/self/maps", String)) ? "musl" :
+                       (occursin(r"ld-linux|libc\.so\.6", read("/proc/self/maps", String)) ? "glibc" : "unknown")) : "unknown"),
         ),
         "artifact" => Dict(
             "library_path" => libh === nothing ? abspath(expanduser(lib)) : libh.path,
             "library_sha256" => isfile(abspath(expanduser(lib))) ? FhcoreCabiProbe.sha256_file(abspath(expanduser(lib))) : "",
+            "expected_library_sha256" => lib_sha,
+            "fault_library_sha256" => isfile(faultlib) ? FhcoreCabiProbe.sha256_file(faultlib) : "",
+            "expected_fault_sha256" => fault_sha,
+            "expected_source_commit" => FhcoreCabiProbe.EXPECTED_SOURCE,
+            "checked_source_commit" => source.commit,
+            "bundle_id" => bundle_id,
+            "bundle_manifest_sha256" => bundle_sha256,
             "header_path" => abspath(expanduser(header)),
             "header_sha256" => header_sha,
             "abi" => (loaded.ok && identity.ok) ? "$(identity.major).$(identity.minor)" : "",
@@ -396,7 +461,13 @@ function run_cases(opts)
             println(io, "abi=" * artifact["abi"])
             println(io, "engine=" * artifact["engine"])
             println(io, "librarySha256=" * artifact["library_sha256"])
+            println(io, "expectedLibrarySha256=" * artifact["expected_library_sha256"])
+            println(io, "faultSha256=" * artifact["fault_library_sha256"])
+            println(io, "expectedFaultSha256=" * artifact["expected_fault_sha256"])
             println(io, "headerSha256=" * artifact["header_sha256"])
+            println(io, "sourceCommit=" * artifact["checked_source_commit"])
+            println(io, "bundleId=" * artifact["bundle_id"])
+            println(io, "bundleManifestSha256=" * artifact["bundle_manifest_sha256"])
             println(io, "hostOs=" * receipt["host"]["os"])
             println(io, "hostArch=" * receipt["host"]["arch"])
             println(io, "hostLibc=" * receipt["host"]["libc"])

@@ -157,3 +157,13 @@ int32_t fh_error_message(const void *e, const uint8_t **p, size_t *n)
 }
 
 void fh_error_free(void *e) { (void)e; }
+
+int32_t fh_result_provenance(const void *r, int32_t field,
+                             const uint8_t **p, size_t *n)
+{
+    (void)r;
+    (void)field;
+    *p = 0;
+    *n = 0;
+    return 4; /* FH_E_RANGE: identity-only negative stub, never operational */
+}

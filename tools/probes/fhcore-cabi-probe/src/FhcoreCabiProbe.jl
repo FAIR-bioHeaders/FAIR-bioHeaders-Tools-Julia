@@ -48,16 +48,21 @@ const FH_CAP_RULES = 3
 const FH_SEL_HEADER_TYPE = 0
 const FH_SEL_RELEASE = 1
 const FH_SEL_SCHEMA_SHA256 = 3
+const FH_PROV_BUNDLE_ID = 2
+const FH_PROV_BUNDLE_MANIFEST_SHA256 = 3
 
 const FH_DIAG_CODE = 0
 const FH_DIAG_MESSAGE = 2
 const FH_DIAG_BYTE_OFFSET = 3
 const FH_DIAG_BYTE_LEN = 4
 
-# Pins. The header digest is the source pin: it is the cbindgen output of the
-# exact Tools commit, so a library built from any other revision fails here.
+# Pins name the reviewed source, interface and resource bundle separately.
+# A header digest alone does not identify the implementation that built a library.
 const EXPECTED_ABI = (0, 4)
 const EXPECTED_ENGINE = "0.4.0"
+const EXPECTED_SOURCE = "23c2ccd198e709fbb948fc013074647234409766"
+const EXPECTED_BUNDLE_ID = "fhb-e4069b5663d5922e"
+const EXPECTED_BUNDLE_SHA256 = "e4069b5663d5922eb8e4cbe76bff09300fd4cd9a8390776ff36e61d49d14724b"
 const EXPECTED_HEADER_SHA256 = "5cc3466dbc6376f725a300ad0648b13292a0a3ef1ffecd89d378e8fb1a68e13c"
 const EXPECTED_SCHEMA_SHA256 = "694ab5afaf8c3743eacf9e2aacb5551f7cbe37073b6f4afc3ae4a65b47f9d4df"
 
@@ -78,6 +83,7 @@ const REQUIRED_SYMBOLS = (
     :fh_result_outcome,
     :fh_result_layer_status,
     :fh_result_selection,
+    :fh_result_provenance,
     :fh_result_checksum_matches,
     :fh_result_free,
     :fh_result_diagnostic_count,
@@ -112,12 +118,19 @@ is_absolute_path(p::AbstractString) =
     (Sys.iswindows() && (occursin(r"^[A-Za-z]:[\\/]", p) || startswith(p, "\\\\")))
 
 function json_escape(s::AbstractString)
-    s = replace(String(s), "\\" => "\\\\")
-    s = replace(s, "\"" => "\\\"")
-    s = replace(s, "\n" => "\\n")
-    s = replace(s, "\r" => "\\r")
-    s = replace(s, "\t" => "\\t")
-    return s
+    out = IOBuffer()
+    for c in s
+        if c == '\\'
+            print(out, "\\\\")
+        elseif c == '"'
+            print(out, "\\\"")
+        elseif UInt32(c) < 0x20
+            print(out, "\\u", string(UInt32(c); base=16, pad=4))
+        else
+            print(out, c)
+        end
+    end
+    return String(take!(out))
 end
 
 function json_emit(out::IO, value, indent::Int = 0)
@@ -171,12 +184,17 @@ or a `~` path is refused: the check is on the argument as given, before
 working directory. Symbols are resolved with `dlsym`; missing ones are reported,
 not fatal, so the identity cases can be isolated from the symbol cases.
 """
-function load_library(path::AbstractString)
+function load_library(path::AbstractString; expected_sha256::AbstractString = "")
     raw = String(path)
     is_absolute_path(raw) || return (ok = false, lib = nothing,
                                     detail = "library path must be absolute as given (no bare-name, relative or PATH fallback): $raw")
     abs = abspath(expanduser(raw))
     isfile(abs) || return (ok = false, lib = nothing, detail = "no such file: $abs")
+    occursin(r"^[0-9a-f]{64}$", expected_sha256) ||
+        return (ok=false, lib=nothing, detail="required independently supplied library SHA-256 pin is missing or malformed")
+    actual = sha256_file(abs)
+    actual == expected_sha256 ||
+        return (ok=false, lib=nothing, detail="library SHA-256 mismatch: expected $expected_sha256, got $actual (not loaded)")
     handle = Libdl.dlopen_e(abs)
     handle == C_NULL && return (ok = false, lib = nothing, detail = "dlopen failed: $abs")
     f = Dict{Symbol,Ptr{Cvoid}}()
@@ -271,11 +289,11 @@ function verify_bytes(lib::Library, engine::Ptr{Cvoid}, op::Integer, container::
         )
     end
     (rc == FH_OK) || return (rc = rc, outcome = -1, checksum = -1, schema_status = -1,
-                             sha256 = "", release = "", header_type = "", diags = [],
+                             sha256 = "", release = "", header_type = "", bundle_id="", bundle_sha256="", diags = [],
                              result = C_NULL, err = err[])
     result = out[]
     result == C_NULL && return (rc = rc, outcome = -1, checksum = -1, schema_status = -1,
-                                sha256 = "", release = "", header_type = "", diags = [],
+                                sha256 = "", release = "", header_type = "", bundle_id="", bundle_sha256="", diags = [],
                                 result = C_NULL, err = err[])
     outcome = ccall(lib.f[:fh_result_outcome], Cint, (Ptr{Cvoid},), result)
     tri = Ref{Cint}(-2)
@@ -292,6 +310,13 @@ function verify_bytes(lib::Library, engine::Ptr{Cvoid}, op::Integer, container::
         ccall(lib.f[:fh_result_selection], Cint, (Ptr{Cvoid}, Cint, Ptr{Ptr{UInt8}}, Ptr{Csize_t}),
               result, Cint(field), p, n)
         cstr(p[], n[])
+    end
+    prov(field) = begin
+        p = Ref{Ptr{UInt8}}(C_NULL)
+        n = Ref{Csize_t}(0)
+        rc = ccall(lib.f[:fh_result_provenance], Cint,
+                   (Ptr{Cvoid}, Cint, Ptr{Ptr{UInt8}}, Ptr{Csize_t}), result, Cint(field), p, n)
+        rc == FH_OK ? cstr(p[], n[]) : ""
     end
     nd = Int(ccall(lib.f[:fh_result_diagnostic_count], Csize_t, (Ptr{Cvoid},), result))
     diags = Vector{NamedTuple}()
@@ -316,6 +341,7 @@ function verify_bytes(lib::Library, engine::Ptr{Cvoid}, op::Integer, container::
     return (rc = rc, outcome = Cint(outcome), checksum = Cint(rc_ck == FH_OK ? tri[] : -1),
             schema_status = Cint(status[]), sha256 = sel(FH_SEL_SCHEMA_SHA256),
             release = sel(FH_SEL_RELEASE), header_type = sel(FH_SEL_HEADER_TYPE),
+            bundle_id=prov(FH_PROV_BUNDLE_ID), bundle_sha256=prov(FH_PROV_BUNDLE_MANIFEST_SHA256),
             diags = diags, result = result, err = err[])
 end
 

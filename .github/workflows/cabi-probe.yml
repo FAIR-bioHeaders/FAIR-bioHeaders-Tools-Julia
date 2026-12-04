@@ -52,9 +52,9 @@ jobs:
           set -e
           art="$RUNNER_TEMP/fhcore"
           mkdir -p "$art"
-          cargo build --manifest-path .tools-core/Cargo.toml -p fair-bioheaders-tools-capi --release
+          (cd .tools-core && cargo build -p fair-bioheaders-tools-capi --release --locked)
           cp .tools-core/target/release/libfhcore.so "$art/libfhcore.so"
-          cargo build --manifest-path .tools-core/Cargo.toml -p fair-bioheaders-tools-capi --release --features fault-injection
+          (cd .tools-core && cargo build -p fair-bioheaders-tools-capi --release --locked --features fault-injection)
           cp .tools-core/target/release/libfhcore.so "$art/libfhcore-fault-injection.so"
           cp .tools-core/crates/fair-bioheaders-tools-capi/include/fhcore.h "$art/fhcore.h"
           # The release artifact must not carry the test-only panic entry point.
@@ -67,18 +67,23 @@ jobs:
           echo "release sha256: $(sha256sum "$art/libfhcore.so" | cut -d' ' -f1)"
           echo "fault sha256: $(sha256sum "$art/libfhcore-fault-injection.so" | cut -d' ' -f1)"
 
-      - name: Assert the built header is the pinned header
-        run: |
-          set -e
-          got=$(sha256sum "$RUNNER_TEMP/fhcore/fhcore.h" | cut -d' ' -f1)
-          if [ "$got" != "${{ env.FHCORE_HEADER_SHA256 }}" ]; then
-            echo "header digest $got, expected ${{ env.FHCORE_HEADER_SHA256 }}" >&2
-            exit 1
-          fi
-
       - uses: julia-actions/setup-julia@4c0cb0fce8556fdb04a90347310e5db8b1f98fb9 # v2
         with:
           version: '1.12'
+
+      - name: Bind built artifacts before qualification (Julia-native)
+        run: |
+          julia --startup-file=no -e '
+            using SHA
+            root = joinpath(pwd(), ".tools-core")
+            strip(read(`git -C $root rev-parse HEAD`, String)) == ENV["FHCORE_COMMIT"] || error("source pin mismatch")
+            isempty(read(`git -C $root status --porcelain --untracked-files=no`, String)) || error("dirty core source")
+            art = joinpath(ENV["RUNNER_TEMP"], "fhcore")
+            bytes2hex(open(sha256,joinpath(art,"fhcore.h"))) == ENV["FHCORE_HEADER_SHA256"] || error("header pin mismatch")
+            open(ENV["GITHUB_ENV"], "a") do io
+              println(io,"FHCORE_LIB_SHA256=",bytes2hex(open(sha256,joinpath(art,"libfhcore.so"))))
+              println(io,"FHCORE_FAULT_SHA256=",bytes2hex(open(sha256,joinpath(art,"libfhcore-fault-injection.so"))))
+            end'
 
       - name: Run the probe
         run: |
@@ -86,6 +91,9 @@ jobs:
           julia --startup-file=no --project=tools/probes/fhcore-cabi-probe \
             tools/probes/fhcore-cabi-probe/run_qualification.jl \
             --lib "$RUNNER_TEMP/fhcore/libfhcore.so" \
+            --lib-sha256 "$FHCORE_LIB_SHA256" \
+            --fault-sha256 "$FHCORE_FAULT_SHA256" \
+            --core-source-root "$PWD/.tools-core" \
             --header "$RUNNER_TEMP/fhcore/fhcore.h" \
             --fixtures-dir "$PWD/tools/probes/fhcore-cabi-probe/fixtures" \
             --fault-lib "$RUNNER_TEMP/fhcore/libfhcore-fault-injection.so" \
@@ -98,31 +106,18 @@ jobs:
           julia --startup-file=no --project=tools/probes/fhcore-cabi-probe \
             tools/probes/fhcore-cabi-probe/run_negative_controls.jl \
             --lib "$RUNNER_TEMP/fhcore/libfhcore.so" \
+            --lib-sha256 "$FHCORE_LIB_SHA256" \
+            --fault-sha256 "$FHCORE_FAULT_SHA256" \
+            --core-source-root "$PWD/.tools-core" \
             --header "$RUNNER_TEMP/fhcore/fhcore.h" \
             --fixtures-dir "$PWD/tools/probes/fhcore-cabi-probe/fixtures" \
-            --fault-lib "$RUNNER_TEMP/fhcore/libfhcore-fault-injection.so" 2>&1 | tee cabi-probe-controls.log
+            --fault-lib "$RUNNER_TEMP/fhcore/libfhcore-fault-injection.so" \
+            --out "$RUNNER_TEMP/fhcore/controls.json" 2>&1 | tee cabi-probe-controls.log
 
       - name: Assert the receipt says what ran
         run: |
-          set -e
-          receipt=${RECEIPT:?}
-          if [ ! -s "$receipt" ]; then
-            echo "missing $receipt - the probe did not complete" >&2
-            exit 1
-          fi
-          cat "$receipt"
-          for pair in probe=ok casesRequired=15 casesRecorded=15 casesFailing=0 \
-                      abi=0.4 engine=0.4.0 headerSha256=${FHCORE_HEADER_SHA256}; do
-            key=${pair%%=*}; want=${pair##*=}
-            got=$(sed -n "s/^$key=//p" "$receipt")
-            if [ "$got" != "$want" ]; then
-              echo "$key=$got, expected $want" >&2
-              exit 1
-            fi
-          done
-          # The measured library digest is evidence, not a reproducibility gate:
-          # it is printed above and stored in the uploaded receipt.
-          echo "receipt complete: every required case ran and passed"
+          julia --startup-file=no --project=tools/probes/fhcore-cabi-probe \
+            tools/probes/fhcore-cabi-probe/check_receipt.jl "$RECEIPT"
 
       - name: Upload the probe receipt
         if: always()
@@ -134,4 +129,5 @@ jobs:
             cabi-probe-controls.log
             receipt-cabi-probe.properties
             ${{ runner.temp }}/fhcore/receipt.json
+            ${{ runner.temp }}/fhcore/controls.json
           if-no-files-found: error
