@@ -11,6 +11,7 @@ const FH_OK = 0
 const FH_E_RANGE = 4
 const FH_OP_VERIFY = 1
 const FH_C_FASTA = 1
+const FH_C_GFA = 3
 const FhHandle = Ptr{Cvoid}
 const FhText = Ref{Ptr{UInt8}}
 const FhLength = Ref{Csize_t}
@@ -155,7 +156,7 @@ function _fh_value(lib, v)
     return values
 end
 
-function _fh_verify_result(lib, result, path)
+function _fh_verify_result(lib, result, path, kind)
     provenance(i) = _fh_result_text(lib, :fh_result_provenance, result, i)
     (provenance(2), provenance(3)) == (FHCORE_BUNDLE, FHCORE_MANIFEST_SHA256) ||
         throw(ArgumentError("libfhcore resource bundle mismatch"))
@@ -208,7 +209,7 @@ function _fh_verify_result(lib, result, path)
         selected(3) == bundled_sha256 ||
             throw(RustBindingError(:fh_result_selection, -1, "selected contract digest mismatch"))
     elseif release !== nothing
-        push!(not_checked, "unsupported schema version in the Julia Rust FASTA slice: $(release) ($(selected(0)))")
+        push!(not_checked, "unsupported schema version in the Julia Rust $(uppercase(kind)) slice: $(release) ($(selected(0)))")
     elseif outcome == 0
         throw(RustBindingError(:fh_result_selection, -1, "valid result without a selected contract"))
     end
@@ -217,14 +218,14 @@ function _fh_verify_result(lib, result, path)
     _fh_check(ccall(_fh_symbol(lib, :fh_result_metadata), Cint,
                    (FhHandle, Ref{FhHandle}), result, root), :fh_result_metadata)
     metadata = root[] == C_NULL ? nothing : _fh_value(lib, root[])
-    return VerifyResult(path, "fasta", outcome == 0 && isempty(errors) && isempty(not_checked), stated, computed,
+    return VerifyResult(path, kind, outcome == 0 && isempty(errors) && isempty(not_checked), stated, computed,
                         metadata, errors, warnings, not_checked)
 end
 
 """
     rust_verify(path; library, sha256) -> VerifyResult
 
-Opt in to ABI 0.4 file verification for FASTA carrying v0.6.0 FHR metadata.
+Opt in to ABI 0.4 file verification for FASTA or GFA carrying v0.6.0 FHR metadata.
 The trusted native library must be supplied by absolute path and SHA-256. The
 engine uses the pinned core bundle and its default support profile. `verify_file`
 remains the supported Julia path for other containers, older and raw-main
@@ -236,8 +237,14 @@ before releasing the result, including `BigInt` integers and exact
 `Rational{BigInt}` decimals where needed. Decimal scale outside ±4096 is refused.
 """
 function rust_verify(path::AbstractString; library::AbstractString, sha256::AbstractString)
-    kind_of(path) == "fasta" ||
-        throw(ArgumentError("rust_verify requires a FASTA filename in the default FASTA lane"))
+    kind = kind_of(path)
+    container = if kind == "fasta"
+        FH_C_FASTA
+    elseif kind == "gfa"
+        FH_C_GFA
+    else
+        throw(ArgumentError("rust_verify requires a FASTA or GFA filename in the FHR lane"))
+    end
     return _with_fh_library(library, sha256) do lib, _
         engine, result, err = (Ref{FhHandle}(C_NULL) for _ in 1:3)
         free_engine = _fh_symbol(lib, :fh_engine_free)
@@ -251,10 +258,10 @@ function rust_verify(path::AbstractString; library::AbstractString, sha256::Abst
             bytes = codeunits(String(path))
             rc = GC.@preserve bytes ccall(_fh_symbol(lib, :fh_verify_file), Cint,
                 (FhHandle, Cint, Cint, Ptr{UInt8}, Csize_t, Ref{FhHandle}, Ref{FhHandle}),
-                engine[], FH_OP_VERIFY, FH_C_FASTA, pointer(bytes), length(bytes), result, err)
+                engine[], FH_OP_VERIFY, container, pointer(bytes), length(bytes), result, err)
             rc == FH_OK || throw(_fh_call_error(lib, :fh_verify_file, rc, err[]))
             result[] != C_NULL || throw(RustBindingError(:fh_verify_file, -1, "null result"))
-            return _fh_verify_result(lib, result[], path)
+            return _fh_verify_result(lib, result[], path, kind)
         finally
             ccall(free_result, Cvoid, (FhHandle,), result[])
             ccall(free_error, Cvoid, (FhHandle,), err[])
