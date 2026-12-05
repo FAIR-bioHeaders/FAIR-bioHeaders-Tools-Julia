@@ -75,6 +75,7 @@ function exercise(package, library, sha, receipt, probe_receipt)
             @test changed != text
             warning = verify(path("warning.fasta", with_checksum(changed)))
             @test warning.ok && any(s -> startswith(s, "R11."), warning.warnings)
+            @test any(s -> startswith(s, "R11.") && occursin("(line ", s), warning.warnings)
         end
         record_case(cases, "invalid") do
             changed = replace(text, "AAAATCGATCGGCATA" => "TAAATCGATCGGCATA"; count = 1)
@@ -84,6 +85,12 @@ function exercise(package, library, sha, receipt, probe_receipt)
             @test result.stated == original_checksum
             @test result.computed isa String && result.computed != original_checksum
             @test isempty(result.not_checked)
+            nested = replace(text, ";~taxon:\n;~  name: Homo sapiens" =>
+                                   ";~taxon:\n;~  name: 123"; count = 1)
+            @test nested != text
+            nested_error = verify(path("nested-error.fasta", with_checksum(nested)))
+            @test !nested_error.ok
+            @test any(s -> occursin(" at /taxon/name", s), nested_error.errors)
         end
         record_case(cases, "unsupported") do
             changed = replace(text, "/fhr/v0.6.0" => "/fhr/v0.0.1"; count = 1)
