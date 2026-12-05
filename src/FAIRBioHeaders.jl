@@ -43,6 +43,7 @@ module FAIRBioHeaders
 
 using Base64
 using JSON
+using Libdl
 using SHA
 using Unicode
 
@@ -54,6 +55,7 @@ include("drafts.jl")
 include("contracts.jl")
 include("fhgm.jl")
 include("verify.jl")
+include("rust_abi.jl")
 include("audit.jl")
 include("conformance.jl")
 
@@ -80,6 +82,7 @@ export
     audit_bundled_schemas,
     # files and the shared vectors
     verify_file, VerifyResult, container_findings, header_type_of, checksum_line_findings,
+    rust_verify, fh_engine_version, RustBindingError,
     ALLOWED_TYPES, run_conformance, summarise, VectorOutcome,
     implemented_rules, runnable_formats
 

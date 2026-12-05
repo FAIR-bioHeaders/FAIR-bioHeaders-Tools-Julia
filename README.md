@@ -132,6 +132,33 @@ verifier. After any byte change to a header, recombine with the toolkit.
 
 ## Tests
 
+### Opt-in Rust FASTA verification
+
+`rust_verify` returns the same `VerifyResult` structure as `verify_file`.
+It accepts FASTA filenames in the default FASTA lane and supports the pinned
+v0.6.0 FHR contract. Supply the absolute path and SHA-256 of a trusted native
+shared library built from Tools [core-v0.4.0](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Tools/tree/core-v0.4.0).
+
+```julia
+using FAIRBioHeaders
+result = rust_verify("genome.fhr.fasta"; library = library_path, sha256 = library_sha256)
+```
+
+The package checks the binary hash, engine and ABI identity, resource bundle,
+and selected contract digest. Unsupported contracts appear under
+`not_checked`, limit and invalid results appear under `errors`, and native call
+failures throw `RustBindingError`. Metadata strings, arrays and maps are copied
+before the Rust handles are freed. Wide integers use `BigInt`, and exact
+decimals use `Rational{BigInt}`. Scale outside ±4096 is refused before expanding
+the decimal.
+
+Use `verify_file` for the existing Julia behavior, including historical and
+raw-main selection, draft lanes and other containers. The Rust slice requires a
+separately supplied library. JLL delivery, musl/Alpine support, and a default
+backend change remain separate.
+
+### Existing Julia suite
+
 ```sh
 julia --project=. -e 'using Pkg; Pkg.instantiate(); Pkg.test()'
 ```

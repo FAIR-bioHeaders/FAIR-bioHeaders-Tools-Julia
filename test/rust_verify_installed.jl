@@ -1,0 +1,171 @@
+# Installed acceptance for the opt-in Rust verification slice.
+using FAIRBioHeaders
+using Test
+using SHA
+using Base64
+using TOML
+
+const REQUIRED = ("valid", "invalid", "unsupported", "limit", "exact-values",
+                  "bytes", "ownership", "discovery", "receipt-controls")
+
+function check_cases(cases)
+    Set(keys(cases)) == Set(REQUIRED) || error("missing or extra required Rust verification cases")
+    for name in REQUIRED
+        passed, pending = cases[name]
+        passed > 0 || error("zero assertions in required case: $(name)")
+        iszero(pending) || error("skipped or unfinished assertions in required case: $(name)")
+    end
+end
+
+function record_case(f, cases, name)
+    haskey(cases, name) && error("duplicate required Rust verification case: $(name)")
+    result = @testset "$name" begin
+        f()
+    end
+    cases[name] = (result.n_passed, length(result.results))
+end
+
+function with_checksum(text; extra = "")
+    payload = replace(text, r"(?m)^;~checksum: .*\n" => ""; count = 1)
+    payload != text || error("fixture has no checksum")
+    payload = extra * payload
+    ctx = SHA.SHA2_512_256_CTX()
+    SHA.update!(ctx, codeunits(payload))
+    checksum = base64encode(SHA.digest!(ctx))
+    return ";~checksum: " * checksum * "\n" * payload
+end
+
+function exercise(package, library, sha, receipt)
+    loaded = realpath(pkgdir(FAIRBioHeaders))
+    loaded == realpath(package) || error("wrong package loaded")
+    isabspath(library) || error("the required installed library path is relative")
+    !startswith(realpath(pwd()), loaded * Base.Filesystem.path_separator) &&
+        realpath(pwd()) != loaded || error("the test must run outside the package")
+    isfile(library) || error("missing required installed libfhcore")
+    ispath(receipt) && error("installed acceptance requires a fresh receipt path")
+    fixture = joinpath(loaded, "tools", "probes", "fhcore-cabi-probe", "fixtures", "example.fhr.fasta")
+    text = read(fixture, String)
+    verify(path) = rust_verify(path; library, sha256 = sha)
+    cases = Dict{String, Tuple{Int, Int}}()
+    mktempdir() do dir
+        path(name, contents) = (file = joinpath(dir, name); write(file, contents); file)
+        good = path("reference.fasta", text)
+        original_checksum = only(match(r"(?m)^;~checksum: (\S+)", text).captures)
+        record_case(cases, "valid") do
+            result = verify(good)
+            @test fh_engine_version(; library, sha256 = sha) == "0.4.0"
+            @test result isa VerifyResult
+            @test result.ok
+            @test result.path == good && result.kind == "fasta"
+            @test result.stated == result.computed == original_checksum
+            @test result.metadata["genome"] == "Synthetic human reference example"
+            @test isempty(result.errors) && isempty(result.not_checked)
+            zipped = FAIRBioHeaders.transcode(FAIRBioHeaders.CodecZlib.GzipCompressor,
+                                             Vector{UInt8}(codeunits(text)))
+            compressed = verify(path("reference.fasta.gz", zipped))
+            @test compressed.ok && compressed.stated == compressed.computed == original_checksum
+            changed = replace(text, "genome: Synthetic human reference example" =>
+                                   "genome: 'Synthetic > reference'")
+            @test changed != text
+            warning = verify(path("warning.fasta", with_checksum(changed)))
+            @test warning.ok && any(s -> startswith(s, "R11."), warning.warnings)
+        end
+        record_case(cases, "invalid") do
+            changed = replace(text, "AAAATCGATCGGCATA" => "TAAATCGATCGGCATA"; count = 1)
+            @test changed != text
+            result = verify(path("changed.fasta", changed))
+            @test !result.ok && !isempty(result.errors)
+            @test result.stated == original_checksum
+            @test result.computed isa String && result.computed != original_checksum
+            @test isempty(result.not_checked)
+        end
+        record_case(cases, "unsupported") do
+            changed = replace(text, "/fhr/v0.6.0" => "/fhr/v0.0.1"; count = 1)
+            @test changed != text
+            result = verify(path("unsupported.fasta", with_checksum(changed)))
+            @test !result.ok
+            @test any(s -> occursin("unsupported schema version", s), result.not_checked)
+            newer = replace(text, "/fhr/v0.6.0" => "/fhr/v0.8.0"; count = 1)
+            @test newer != text
+            outside_slice = verify(path("outside-slice.fasta", with_checksum(newer)))
+            @test !outside_slice.ok
+            @test any(s -> occursin("Julia Rust FASTA slice: v0.8.0", s), outside_slice.not_checked)
+        end
+        record_case(cases, "limit") do
+            large = path("header-limit.fasta", ";~genome: " * ("A"^(1 << 20)) * "\n" * text)
+            result = verify(large)
+            @test !result.ok
+            @test any(s -> startswith(s, "LIMIT.header-bytes:"), result.errors)
+        end
+        record_case(cases, "exact-values") do
+            extra = ";~x-julia: [9007199254740993, 9223372036854775808, 0.1, true, null, \"A\\0B\"]\n"
+            result = verify(path("exact.fasta", with_checksum(text; extra)))
+            values = result.metadata["x-julia"]
+            @test values[1] === 9007199254740993
+            @test values[2] isa BigInt && values[2] == big"9223372036854775808"
+            @test values[3] isa Rational{BigInt} && values[3] == big(1)//big(10)
+            @test values[4] === true && values[5] === nothing
+            @test values[6] == "A\0B" && ncodeunits(values[6]) == 3
+        end
+        record_case(cases, "bytes") do
+            malformed = vcat(codeunits(";~genome: "), UInt8[0xff], codeunits("\n" * text))
+            result = verify(path("bad-utf8.fasta", malformed))
+            @test !result.ok && any(s -> startswith(s, "R6.invalid-utf8:"), result.errors)
+            native = verify(path("référence.fasta", text))
+            @test native.ok
+            @test_throws RustBindingError verify(good * "\0.fasta")
+        end
+        record_case(cases, "ownership") do
+            retained = verify(good)
+            failure = try
+                verify(good * "\0.fasta")
+            catch e
+                e
+            end
+            @test failure isa RustBindingError
+            @test failure.operation === :fh_verify_file && failure.code == 3
+            # These operations allocate fresh native handles after both result
+            # and error objects for the prior operations have been destroyed.
+            for _ in 1:12
+                @test verify(good).ok
+                @test_throws RustBindingError verify(good * "\0.fasta")
+            end
+            GC.gc()
+            @test retained.stated == original_checksum
+            @test retained.metadata["taxon"]["name"] == "Homo sapiens"
+            @test occursin("contains NUL", sprint(showerror, failure))
+        end
+        record_case(cases, "discovery") do
+            @test_throws ArgumentError rust_verify(good; library = basename(library), sha256 = sha)
+            @test_throws ArgumentError rust_verify(good; library, sha256 = "0"^64)
+            absent = joinpath(dir, basename(library))
+            @test_throws Base.IOError rust_verify(good; library = absent, sha256 = sha)
+            @test_throws ArgumentError verify(joinpath(dir, "unsupported.gfa"))
+            @test verify_file(good).ok
+        end
+        record_case(cases, "receipt-controls") do
+            counts = Dict(name => (1, 0) for name in REQUIRED)
+            @test_throws ErrorException check_cases(delete!(copy(counts), "valid"))
+            @test_throws ErrorException check_cases(merge(counts, Dict("valid" => (0, 0))))
+            @test_throws ErrorException check_cases(merge(counts, Dict("valid" => (1, 1))))
+            @test check_cases(counts) === nothing
+        end
+    end
+    check_cases(cases)
+    open(receipt, "w") do io
+        TOML.print(io, Dict(
+            "julia" => string(VERSION), "machine" => Sys.MACHINE,
+            "package_version" => string(pkgversion(FAIRBioHeaders)),
+            "project_sha256" => bytes2hex(open(sha256, joinpath(loaded, "Project.toml"))),
+            "library_sha256" => bytes2hex(open(sha256, library)),
+            "source_revision" => ENV["JULIA_BINDING_COMMIT"],
+            "core_revision" => "23c2ccd198e709fbb948fc013074647234409766",
+            "engine" => "0.4.0", "abi" => "0.4",
+            "bundle" => "fhb-e4069b5663d5922e",
+            "bundle_manifest_sha256" => "e4069b5663d5922eb8e4cbe76bff09300fd4cd9a8390776ff36e61d49d14724b",
+            "assertions" => Dict(name => cases[name][1] for name in REQUIRED)); sorted = true)
+    end
+end
+
+length(ARGS) == 4 || error("required arguments: installed-package absolute-library SHA-256 receipt")
+exercise(ARGS...)
