@@ -142,7 +142,7 @@ jobs:
             Pkg.develop(path=ARGS[1])
             Pkg.instantiate()
           ' "$stage/package"
-          julia --startup-file=no --project=environment \
+          julia --startup-file=no --threads=2 --project=environment \
             "$stage/package/test/rust_verify_installed.jl" \
             "$stage/package" "$RUNNER_TEMP/fhcore/libfhcore.so" \
             "$FHCORE_LIB_SHA256" "$RUNNER_TEMP/fhcore/installed-verification.toml" "$RECEIPT" \
