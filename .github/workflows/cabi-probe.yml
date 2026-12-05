@@ -1,10 +1,8 @@
 # Disposable C-ABI qualification probe for issues #20 / #21.
 #
-# NOT acceptance. The 291-vector gate in ci.yml is untouched and this job gates
-# nothing about the supported package. It builds one exact libfhcore from the
-# pinned Tools commit, runs the Julia probe and its negative controls, and
-# uploads the receipt. Delete this workflow with the probe when the real wrapper
-# lands (tools/probes/fhcore-cabi-probe/README.md).
+# The original qualification steps retain their own receipt. The installed
+# verification step reuses the same release library build and checks only the
+# opt-in FASTA adapter. The 291-vector gate in ci.yml remains separate.
 name: C ABI probe (qualification, not acceptance)
 
 on:
@@ -119,6 +117,26 @@ jobs:
           julia --startup-file=no --project=tools/probes/fhcore-cabi-probe \
             tools/probes/fhcore-cabi-probe/check_receipt.jl "$RECEIPT"
 
+      - name: Exercise the installed Rust FASTA verification adapter (Julia-native)
+        run: |
+          set -euo pipefail
+          stage=$(mktemp -d "$RUNNER_TEMP/julia-verify.XXXXXXXX")
+          mkdir "$stage/package" "$stage/environment"
+          export JULIA_BINDING_COMMIT
+          JULIA_BINDING_COMMIT=$(git rev-parse HEAD)
+          git archive "$JULIA_BINDING_COMMIT" > "$stage/package.tar"
+          tar -xf "$stage/package.tar" -C "$stage/package"
+          cd "$stage"
+          julia --startup-file=no --project=environment -e '
+            using Pkg
+            Pkg.develop(path=ARGS[1])
+            Pkg.instantiate()
+          ' "$stage/package"
+          julia --startup-file=no --project=environment \
+            "$stage/package/test/rust_verify_installed.jl" \
+            "$stage/package" "$RUNNER_TEMP/fhcore/libfhcore.so" \
+            "$FHCORE_LIB_SHA256" "$RUNNER_TEMP/fhcore/installed-verification.toml" "$RECEIPT"
+
       - name: Upload the probe receipt
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -130,4 +148,5 @@ jobs:
             receipt-cabi-probe.properties
             ${{ runner.temp }}/fhcore/receipt.json
             ${{ runner.temp }}/fhcore/controls.json
+            ${{ runner.temp }}/fhcore/installed-verification.toml
           if-no-files-found: error

@@ -2,7 +2,7 @@
 # MPL-2.0. Native receipt validation for the disposable probe, not wrapper acceptance.
 isdefined(@__MODULE__, :run_cases) || include(joinpath(@__DIR__, "qualify.jl"))
 
-function check_receipt(path)
+function checked_probe_values(path)
     isfile(path) && filesize(path)>0 || error("missing or empty receipt")
     values = Dict{String,String}()
     for line in eachline(path)
@@ -28,8 +28,10 @@ function check_receipt(path)
     for key in ("hostOs","hostArch","hostLibc","julia")
         !isempty(get(values,key,"")) || error("missing host field: $key")
     end
-    return true
+    return values
 end
+
+check_receipt(path) = (checked_probe_values(path); true)
 
 if abspath(PROGRAM_FILE)==@__FILE__
     length(ARGS)==1 || error("usage: check_receipt.jl RECEIPT.properties")
