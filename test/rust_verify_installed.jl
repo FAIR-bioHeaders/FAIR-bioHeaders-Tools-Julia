@@ -5,6 +5,8 @@ using SHA
 using Base64
 using TOML
 
+include(joinpath(@__DIR__, "..", "tools", "probes", "fhcore-cabi-probe", "check_receipt.jl"))
+
 const REQUIRED = ("valid", "invalid", "unsupported", "limit", "exact-values",
                   "bytes", "ownership", "discovery", "receipt-controls")
 
@@ -35,7 +37,7 @@ function with_checksum(text; extra = "")
     return ";~checksum: " * checksum * "\n" * payload
 end
 
-function exercise(package, library, sha, receipt)
+function exercise(package, library, sha, receipt, probe_receipt)
     loaded = realpath(pkgdir(FAIRBioHeaders))
     loaded == realpath(package) || error("wrong package loaded")
     isabspath(library) || error("the required installed library path is relative")
@@ -43,6 +45,10 @@ function exercise(package, library, sha, receipt)
         realpath(pwd()) != loaded || error("the test must run outside the package")
     isfile(library) || error("missing required installed libfhcore")
     ispath(receipt) && error("installed acceptance requires a fresh receipt path")
+    observed = checked_probe_values(probe_receipt)
+    observed["librarySha256"] == sha == bytes2hex(open(sha256, library)) || error("probe and installed library differ")
+    engine = fh_engine_version(; library, sha256 = sha)
+    engine == observed["engine"] || error("probe and installed engine differ")
     fixture = joinpath(loaded, "tools", "probes", "fhcore-cabi-probe", "fixtures", "example.fhr.fasta")
     text = read(fixture, String)
     verify(path) = rust_verify(path; library, sha256 = sha)
@@ -139,7 +145,8 @@ function exercise(package, library, sha, receipt)
             @test_throws ArgumentError rust_verify(good; library = basename(library), sha256 = sha)
             @test_throws ArgumentError rust_verify(good; library, sha256 = "0"^64)
             absent = joinpath(dir, basename(library))
-            @test_throws Base.IOError rust_verify(good; library = absent, sha256 = sha)
+            @test !ispath(absent)
+            @test_throws ArgumentError rust_verify(good; library = absent, sha256 = sha)
             @test_throws ArgumentError verify(joinpath(dir, "unsupported.gfa"))
             @test verify_file(good).ok
         end
@@ -159,13 +166,13 @@ function exercise(package, library, sha, receipt)
             "project_sha256" => bytes2hex(open(sha256, joinpath(loaded, "Project.toml"))),
             "library_sha256" => bytes2hex(open(sha256, library)),
             "source_revision" => ENV["JULIA_BINDING_COMMIT"],
-            "core_revision" => "23c2ccd198e709fbb948fc013074647234409766",
-            "engine" => "0.4.0", "abi" => "0.4",
-            "bundle" => "fhb-e4069b5663d5922e",
-            "bundle_manifest_sha256" => "e4069b5663d5922eb8e4cbe76bff09300fd4cd9a8390776ff36e61d49d14724b",
+            "core_revision" => observed["sourceCommit"],
+            "engine" => engine, "abi" => observed["abi"],
+            "bundle" => observed["bundleId"],
+            "bundle_manifest_sha256" => observed["bundleManifestSha256"],
             "assertions" => Dict(name => cases[name][1] for name in REQUIRED)); sorted = true)
     end
 end
 
-length(ARGS) == 4 || error("required arguments: installed-package absolute-library SHA-256 receipt")
+length(ARGS) == 5 || error("required arguments: installed-package absolute-library SHA-256 receipt probe-properties")
 exercise(ARGS...)

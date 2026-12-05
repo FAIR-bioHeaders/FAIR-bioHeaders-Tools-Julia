@@ -135,7 +135,7 @@ jobs:
           julia --startup-file=no --project=environment \
             "$stage/package/test/rust_verify_installed.jl" \
             "$stage/package" "$RUNNER_TEMP/fhcore/libfhcore.so" \
-            "$FHCORE_LIB_SHA256" "$RUNNER_TEMP/fhcore/installed-verification.toml"
+            "$FHCORE_LIB_SHA256" "$RUNNER_TEMP/fhcore/installed-verification.toml" "$RECEIPT"
 
       - name: Upload the probe receipt
         if: always()

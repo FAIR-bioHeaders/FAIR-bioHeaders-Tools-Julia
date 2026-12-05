@@ -50,8 +50,8 @@ function _with_fh_library(f, library::AbstractString, expected_sha256::AbstractS
     isabspath(library) || throw(ArgumentError("libfhcore requires an absolute path"))
     occursin(r"\A[0-9a-f]{64}\z", expected_sha256) ||
         throw(ArgumentError("libfhcore requires an exact lowercase SHA-256"))
+    isfile(library) || throw(ArgumentError("libfhcore path must name a regular file"))
     path = realpath(library)
-    isfile(path) || throw(ArgumentError("libfhcore path must name a regular file"))
     bytes2hex(open(sha256, path)) == expected_sha256 ||
         throw(ArgumentError("libfhcore SHA-256 mismatch"))
     lib = Libdl.dlopen(path, Libdl.RTLD_NOW | Libdl.RTLD_LOCAL)
