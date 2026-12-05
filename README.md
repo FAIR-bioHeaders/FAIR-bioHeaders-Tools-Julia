@@ -132,11 +132,13 @@ verifier. After any byte change to a header, recombine with the toolkit.
 
 ## Tests
 
-### Opt-in Rust FASTA verification
+### Opt-in Rust FASTA and GFA verification
 
 `rust_verify` returns the same `VerifyResult` structure as `verify_file`.
-It accepts FASTA filenames in the default FASTA lane and supports the pinned
-v0.6.0 FHR contract. Supply the absolute path and SHA-256 of a trusted native
+It accepts FASTA filenames in the default FASTA lane and GFA filenames
+(`.gfa` or `.gfa.gz`) with the pinned v0.6.0 FHR contract.
+For a GFA file, the returned `VerifyResult.kind` is `"gfa"`. Supply the
+absolute path and SHA-256 of a trusted native
 shared library built from Tools [core-v0.4.0](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Tools/tree/core-v0.4.0).
 
 ```julia

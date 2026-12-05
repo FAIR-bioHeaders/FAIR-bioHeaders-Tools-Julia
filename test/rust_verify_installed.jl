@@ -8,7 +8,12 @@ using TOML
 include(joinpath(@__DIR__, "..", "tools", "probes", "fhcore-cabi-probe", "check_receipt.jl"))
 
 const REQUIRED = ("valid", "invalid", "unsupported", "limit", "exact-values",
-                  "bytes", "ownership", "discovery", "receipt-controls")
+                  "bytes", "ownership", "discovery", "receipt-controls",
+                  "gfa-plain", "gfa-gzip", "gfa-tamper", "gfa-unsupported")
+
+# Specification v0.6.0, 0ae18b00ee4bd71ab2dc28bae706b0f9d195076b,
+# examples/example.fhr.gfa. The pinned release owns these fixture bytes.
+const GFA_EXAMPLE_SHA256 = "1f382b5fa87a68f4409c7dc10be258e231b119a81922906e6723e941a46688a0"
 
 function check_cases(cases)
     Set(keys(cases)) == Set(REQUIRED) || error("missing or extra required Rust verification cases")
@@ -27,17 +32,17 @@ function record_case(f, cases, name)
     cases[name] = (result.n_passed, length(result.results))
 end
 
-function with_checksum(text; extra = "")
-    payload = replace(text, r"(?m)^;~checksum: .*\n" => ""; count = 1)
+function with_checksum(text; extra = "", prefix = ";~")
+    payload = replace(text, Regex("(?m)^$(prefix)checksum: .*\n") => ""; count = 1)
     payload != text || error("fixture has no checksum")
     payload = extra * payload
     ctx = SHA.SHA2_512_256_CTX()
     SHA.update!(ctx, codeunits(payload))
     checksum = base64encode(SHA.digest!(ctx))
-    return ";~checksum: " * checksum * "\n" * payload
+    return prefix * "checksum: " * checksum * "\n" * payload
 end
 
-function exercise(package, library, sha, receipt, probe_receipt)
+function exercise(package, library, sha, receipt, probe_receipt, gfa_fixture)
     loaded = realpath(pkgdir(FAIRBioHeaders))
     loaded == realpath(package) || error("wrong package loaded")
     isabspath(library) || error("the required installed library path is relative")
@@ -51,6 +56,11 @@ function exercise(package, library, sha, receipt, probe_receipt)
     engine == observed["engine"] || error("probe and installed engine differ")
     fixture = joinpath(loaded, "tools", "probes", "fhcore-cabi-probe", "fixtures", "example.fhr.fasta")
     text = read(fixture, String)
+    gfa_bytes = read(gfa_fixture)
+    gfa_sha256 = bytes2hex(sha256(gfa_bytes))
+    gfa_sha256 == GFA_EXAMPLE_SHA256 || error("GFA example digest mismatch")
+    gfa_text = String(gfa_bytes)
+    gfa_checksum = only(match(r"(?m)^#~checksum: (\S+)", gfa_text).captures)
     verify(path) = rust_verify(path; library, sha256 = sha)
     cases = Dict{String, Tuple{Int, Int}}()
     mktempdir() do dir
@@ -154,14 +164,48 @@ function exercise(package, library, sha, receipt, probe_receipt)
             absent = joinpath(dir, basename(library))
             @test !ispath(absent)
             @test_throws ArgumentError rust_verify(good; library = absent, sha256 = sha)
-            @test_throws ArgumentError verify(joinpath(dir, "unsupported.gfa"))
+            @test_throws ArgumentError verify(joinpath(dir, "unsupported.gff3"))
             @test verify_file(good).ok
+        end
+        record_case(cases, "gfa-plain") do
+            file = path("reference.gfa", gfa_text)
+            result = verify(file)
+            @test result isa VerifyResult
+            @test result.ok
+            @test result.path == file && result.kind == "gfa"
+            @test result.stated == result.computed == gfa_checksum
+            @test result.metadata["genome"] == "Synthetic human reference example"
+            @test isempty(result.errors) && isempty(result.not_checked)
+        end
+        record_case(cases, "gfa-gzip") do
+            zipped = FAIRBioHeaders.transcode(FAIRBioHeaders.CodecZlib.GzipCompressor,
+                                             Vector{UInt8}(codeunits(gfa_text)))
+            result = verify(path("reference.gfa.gz", zipped))
+            @test result.ok && result.kind == "gfa"
+            @test result.stated == result.computed == gfa_checksum
+        end
+        record_case(cases, "gfa-tamper") do
+            changed = replace(gfa_text, "\tAAAATCGATCGGCATA\n" => "\tTAAATCGATCGGCATA\n"; count = 1)
+            @test changed != gfa_text
+            result = verify(path("changed.gfa", changed))
+            @test !result.ok && result.kind == "gfa"
+            @test result.stated == gfa_checksum && result.computed isa String
+            @test result.computed != gfa_checksum
+            @test any(s -> startswith(s, "R3."), result.errors) && isempty(result.not_checked)
+        end
+        record_case(cases, "gfa-unsupported") do
+            changed = replace(gfa_text, "/fhr/v0.6.0" => "/fhr/v0.8.0"; count = 1)
+            @test changed != gfa_text
+            result = verify(path("outside-slice.gfa", with_checksum(changed; prefix = "#~")))
+            @test !result.ok && result.kind == "gfa"
+            @test result.stated isa String && result.stated == result.computed
+            @test any(s -> occursin("Julia Rust GFA slice: v0.8.0", s), result.not_checked)
         end
         record_case(cases, "receipt-controls") do
             counts = Dict(name => (1, 0) for name in REQUIRED)
-            @test_throws ErrorException check_cases(delete!(copy(counts), "valid"))
-            @test_throws ErrorException check_cases(merge(counts, Dict("valid" => (0, 0))))
-            @test_throws ErrorException check_cases(merge(counts, Dict("valid" => (1, 1))))
+            @test_throws ErrorException check_cases(delete!(copy(counts), "gfa-plain"))
+            @test_throws ErrorException check_cases(merge(counts, Dict("gfa-gzip" => (0, 0))))
+            @test_throws ErrorException check_cases(merge(counts, Dict("gfa-unsupported" => (1, 1))))
             @test check_cases(counts) === nothing
         end
     end
@@ -172,6 +216,7 @@ function exercise(package, library, sha, receipt, probe_receipt)
             "package_version" => string(pkgversion(FAIRBioHeaders)),
             "project_sha256" => bytes2hex(open(sha256, joinpath(loaded, "Project.toml"))),
             "library_sha256" => bytes2hex(open(sha256, library)),
+            "gfa_example_sha256" => gfa_sha256,
             "source_revision" => ENV["JULIA_BINDING_COMMIT"],
             "core_revision" => observed["sourceCommit"],
             "engine" => engine, "abi" => observed["abi"],
@@ -181,5 +226,5 @@ function exercise(package, library, sha, receipt, probe_receipt)
     end
 end
 
-length(ARGS) == 5 || error("required arguments: installed-package absolute-library SHA-256 receipt probe-properties")
+length(ARGS) == 6 || error("required arguments: installed-package absolute-library SHA-256 receipt probe-properties GFA-example")
 exercise(ARGS...)

@@ -2,7 +2,7 @@
 #
 # The original qualification steps retain their own receipt. The installed
 # verification step reuses the same release library build and checks only the
-# opt-in FASTA adapter. The 291-vector gate in ci.yml remains separate.
+# opt-in FHR FASTA and GFA adapter. The 291-vector gate in ci.yml remains separate.
 name: C ABI probe (qualification, not acceptance)
 
 on:
@@ -29,6 +29,16 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+
+      - name: Check out the pinned FHR v0.6.0 GFA example
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          repository: FAIR-bioHeaders/FAIR-bioHeaders-Specification
+          ref: 0ae18b00ee4bd71ab2dc28bae706b0f9d195076b # v0.6.0
+          path: .gfa-spec
+          sparse-checkout: examples/example.fhr.gfa
+          sparse-checkout-cone-mode: false
 
       # The C ABI is not a published artifact: build it from the pinned source.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -117,7 +127,7 @@ jobs:
           julia --startup-file=no --project=tools/probes/fhcore-cabi-probe \
             tools/probes/fhcore-cabi-probe/check_receipt.jl "$RECEIPT"
 
-      - name: Exercise the installed Rust FASTA verification adapter (Julia-native)
+      - name: Exercise installed Rust FASTA and GFA verification (Julia-native)
         run: |
           set -euo pipefail
           stage=$(mktemp -d "$RUNNER_TEMP/julia-verify.XXXXXXXX")
@@ -135,7 +145,8 @@ jobs:
           julia --startup-file=no --project=environment \
             "$stage/package/test/rust_verify_installed.jl" \
             "$stage/package" "$RUNNER_TEMP/fhcore/libfhcore.so" \
-            "$FHCORE_LIB_SHA256" "$RUNNER_TEMP/fhcore/installed-verification.toml" "$RECEIPT"
+            "$FHCORE_LIB_SHA256" "$RUNNER_TEMP/fhcore/installed-verification.toml" "$RECEIPT" \
+            "$GITHUB_WORKSPACE/.gfa-spec/examples/example.fhr.gfa"
 
       - name: Upload the probe receipt
         if: always()
