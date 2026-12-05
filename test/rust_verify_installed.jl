@@ -9,7 +9,8 @@ include(joinpath(@__DIR__, "..", "tools", "probes", "fhcore-cabi-probe", "check_
 
 const REQUIRED = ("valid", "invalid", "unsupported", "limit", "exact-values",
                   "bytes", "ownership", "discovery", "receipt-controls",
-                  "gfa-plain", "gfa-gzip", "gfa-tamper", "gfa-unsupported")
+                  "gfa-plain", "gfa-gzip", "gfa-tamper", "gfa-unsupported",
+                  "concurrent-calls")
 
 # Specification v0.6.0, 0ae18b00ee4bd71ab2dc28bae706b0f9d195076b,
 # examples/example.fhr.gfa. The pinned release owns these fixture bytes.
@@ -42,6 +43,65 @@ function with_checksum(text; extra = "", prefix = ";~")
     return prefix * "checksum: " * checksum * "\n" * payload
 end
 
+function concurrent_calls(verify, fasta, gfa, tampered, fasta_checksum, gfa_checksum)
+    rounds = 4
+    ready = [Base.Event() for _ in 1:2]
+    thread_ids = zeros(Int, 2)
+    results = [Tuple{VerifyResult, Union{VerifyResult, RustBindingError}}[] for _ in 1:2]
+    error_path = fasta * "\0.fasta"
+
+    # Static scheduling pins each worker. Both signal readiness before either
+    # proceeds. Each worker owns its result vector and each API call its handles.
+    Threads.@threads :static for worker in 1:2
+        thread_ids[worker] = Threads.threadid()
+        notify(ready[worker])
+        wait(ready[3 - worker])
+        for _ in 1:rounds
+            if worker == 1
+                push!(results[worker], (verify(fasta), verify(tampered)))
+            else
+                valid = verify(gfa)
+                failure = try
+                    verify(error_path)
+                catch e
+                    e isa RustBindingError || rethrow()
+                    e
+                end
+                push!(results[worker], (valid, failure))
+            end
+        end
+    end
+
+    @test all(>(0), thread_ids) && length(unique(thread_ids)) == 2
+    @test all(rows -> length(rows) == rounds, results)
+    # The threads have joined and the native calls have released their handles.
+    # Retain the Julia-owned results and errors across GC before examining them.
+    GC.gc()
+    for (valid, invalid) in results[1]
+        @test valid.ok && valid.path == fasta && valid.kind == "fasta"
+        @test valid.stated == valid.computed == valid.metadata["checksum"] == fasta_checksum
+        @test isempty(valid.errors) && isempty(valid.not_checked)
+        @test invalid isa VerifyResult && !invalid.ok && invalid.path == tampered && invalid.kind == "gfa"
+        @test invalid.stated == gfa_checksum && invalid.computed isa String && invalid.computed != gfa_checksum
+        @test any(s -> startswith(s, "R3."), invalid.errors) && isempty(invalid.not_checked)
+    end
+    for (valid, failure) in results[2]
+        @test valid.ok && valid.path == gfa && valid.kind == "gfa"
+        @test valid.stated == valid.computed == valid.metadata["checksum"] == gfa_checksum
+        @test isempty(valid.errors) && isempty(valid.not_checked)
+        @test failure isa RustBindingError && failure.operation === :fh_verify_file && failure.code == 3
+        @test occursin("contains NUL", sprint(showerror, failure))
+    end
+    return Dict(
+        "worker_thread_ids" => thread_ids,
+        "default_pool_threads" => Threads.nthreads(:default),
+        "completed_calls" => Dict(
+            "fasta_valid" => length(results[1]),
+            "gfa_tamper" => length(results[1]),
+            "gfa_valid" => length(results[2]),
+            "native_error" => length(results[2])))
+end
+
 function exercise(package, library, sha, receipt, probe_receipt, gfa_fixture)
     loaded = realpath(pkgdir(FAIRBioHeaders))
     loaded == realpath(package) || error("wrong package loaded")
@@ -50,6 +110,8 @@ function exercise(package, library, sha, receipt, probe_receipt, gfa_fixture)
         realpath(pwd()) != loaded || error("the test must run outside the package")
     isfile(library) || error("missing required installed libfhcore")
     ispath(receipt) && error("installed acceptance requires a fresh receipt path")
+    Threads.nthreads(:default) >= 2 ||
+        error("installed Rust concurrency requires at least two Julia default threads")
     observed = checked_probe_values(probe_receipt)
     observed["librarySha256"] == sha == bytes2hex(open(sha256, library)) || error("probe and installed library differ")
     engine = fh_engine_version(; library, sha256 = sha)
@@ -63,6 +125,7 @@ function exercise(package, library, sha, receipt, probe_receipt, gfa_fixture)
     gfa_checksum = only(match(r"(?m)^#~checksum: (\S+)", gfa_text).captures)
     verify(path) = rust_verify(path; library, sha256 = sha)
     cases = Dict{String, Tuple{Int, Int}}()
+    concurrency = nothing
     mktempdir() do dir
         path(name, contents) = (file = joinpath(dir, name); write(file, contents); file)
         good = path("reference.fasta", text)
@@ -167,12 +230,12 @@ function exercise(package, library, sha, receipt, probe_receipt, gfa_fixture)
             @test_throws ArgumentError verify(joinpath(dir, "unsupported.gff3"))
             @test verify_file(good).ok
         end
+        gfa = path("reference.gfa", gfa_text)
         record_case(cases, "gfa-plain") do
-            file = path("reference.gfa", gfa_text)
-            result = verify(file)
+            result = verify(gfa)
             @test result isa VerifyResult
             @test result.ok
-            @test result.path == file && result.kind == "gfa"
+            @test result.path == gfa && result.kind == "gfa"
             @test result.stated == result.computed == gfa_checksum
             @test result.metadata["genome"] == "Synthetic human reference example"
             @test isempty(result.errors) && isempty(result.not_checked)
@@ -184,10 +247,11 @@ function exercise(package, library, sha, receipt, probe_receipt, gfa_fixture)
             @test result.ok && result.kind == "gfa"
             @test result.stated == result.computed == gfa_checksum
         end
+        tampered_text = replace(gfa_text, "\tAAAATCGATCGGCATA\n" => "\tTAAATCGATCGGCATA\n"; count = 1)
+        tampered = path("changed.gfa", tampered_text)
         record_case(cases, "gfa-tamper") do
-            changed = replace(gfa_text, "\tAAAATCGATCGGCATA\n" => "\tTAAATCGATCGGCATA\n"; count = 1)
-            @test changed != gfa_text
-            result = verify(path("changed.gfa", changed))
+            @test tampered_text != gfa_text
+            result = verify(tampered)
             @test !result.ok && result.kind == "gfa"
             @test result.stated == gfa_checksum && result.computed isa String
             @test result.computed != gfa_checksum
@@ -201,15 +265,19 @@ function exercise(package, library, sha, receipt, probe_receipt, gfa_fixture)
             @test result.stated isa String && result.stated == result.computed
             @test any(s -> occursin("Julia Rust GFA slice: v0.8.0", s), result.not_checked)
         end
+        record_case(cases, "concurrent-calls") do
+            concurrency = concurrent_calls(verify, good, gfa, tampered, original_checksum, gfa_checksum)
+        end
         record_case(cases, "receipt-controls") do
             counts = Dict(name => (1, 0) for name in REQUIRED)
-            @test_throws ErrorException check_cases(delete!(copy(counts), "gfa-plain"))
-            @test_throws ErrorException check_cases(merge(counts, Dict("gfa-gzip" => (0, 0))))
-            @test_throws ErrorException check_cases(merge(counts, Dict("gfa-unsupported" => (1, 1))))
+            @test_throws ErrorException check_cases(delete!(copy(counts), "concurrent-calls"))
+            @test_throws ErrorException check_cases(merge(counts, Dict("concurrent-calls" => (0, 0))))
+            @test_throws ErrorException check_cases(merge(counts, Dict("concurrent-calls" => (1, 1))))
             @test check_cases(counts) === nothing
         end
     end
     check_cases(cases)
+    concurrency === nothing && error("missing installed Rust concurrency receipt")
     open(receipt, "w") do io
         TOML.print(io, Dict(
             "julia" => string(VERSION), "machine" => Sys.MACHINE,
@@ -222,6 +290,7 @@ function exercise(package, library, sha, receipt, probe_receipt, gfa_fixture)
             "engine" => engine, "abi" => observed["abi"],
             "bundle" => observed["bundleId"],
             "bundle_manifest_sha256" => observed["bundleManifestSha256"],
+            "concurrency" => concurrency,
             "assertions" => Dict(name => cases[name][1] for name in REQUIRED)); sorted = true)
     end
 end
