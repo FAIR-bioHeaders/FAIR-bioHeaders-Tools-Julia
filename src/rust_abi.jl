@@ -176,7 +176,16 @@ function _fh_verify_result(lib, result, path)
         severity = Ref{Int64}()
         _fh_check(ccall(_fh_symbol(lib, :fh_diag_int), Cint,
             (FhHandle, Csize_t, Cint, Ref{Int64}), result, index, 0, severity), :fh_diag_int)
-        detail = "$(code): $(message)"
+        pointer_location = _fh_text(:fh_diag_text; optional = true) do p, n
+            ccall(_fh_symbol(lib, :fh_diag_text), Cint,
+                  (FhHandle, Csize_t, Cint, FhText, FhLength), result, index, 3, p, n)
+        end
+        diagnostic_line = Ref{Int64}(-1)
+        _fh_check(ccall(_fh_symbol(lib, :fh_diag_int), Cint,
+            (FhHandle, Csize_t, Cint, Ref{Int64}), result, index, 2, diagnostic_line), :fh_diag_int)
+        location = pointer_location === nothing || isempty(pointer_location) ? "" : " at $(pointer_location)"
+        diagnostic_line[] >= 1 && (location *= " (line $(diagnostic_line[]))")
+        detail = "$(code): $(message)$(location)"
         if severity[] == 1
             push!(warnings, detail)
         elseif severity[] != 0
