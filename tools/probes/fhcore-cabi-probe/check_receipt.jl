@@ -14,7 +14,7 @@ function checked_probe_values(path)
     for (key, expected) in (
         "probe"=>"ok", "casesRequired"=>string(length(REQUIRED_CASES)+1),
         "casesRecorded"=>string(length(REQUIRED_CASES)+1), "casesFailing"=>"0",
-        "abi"=>"0.4", "engine"=>FhcoreCabiProbe.EXPECTED_ENGINE,
+        "abi"=>join(FhcoreCabiProbe.EXPECTED_ABI, "."), "engine"=>FhcoreCabiProbe.EXPECTED_ENGINE,
         "sourceCommit"=>FhcoreCabiProbe.EXPECTED_SOURCE,
         "bundleId"=>FhcoreCabiProbe.EXPECTED_BUNDLE_ID,
         "bundleManifestSha256"=>FhcoreCabiProbe.EXPECTED_BUNDLE_SHA256,

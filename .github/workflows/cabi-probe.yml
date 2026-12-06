@@ -14,9 +14,9 @@ permissions:
   contents: read
 
 env:
-  # The only pinned upstream input. Tag core-v0.4.0 peels to this commit.
-  FHCORE_COMMIT: 23c2ccd198e709fbb948fc013074647234409766
-  FHCORE_HEADER_SHA256: 5cc3466dbc6376f725a300ad0648b13292a0a3ef1ffecd89d378e8fb1a68e13c
+  # The only pinned upstream input. Tag core-v0.6.0 peels to this commit.
+  FHCORE_COMMIT: b1f1468eee8a6594a2d699137780fcca90faa74a
+  FHCORE_HEADER_SHA256: 04e2bdc667251ffcd7c492ed3af922aed4b0f68709d6592c216ade2b8b8803b3
 
 jobs:
   cabi-probe:

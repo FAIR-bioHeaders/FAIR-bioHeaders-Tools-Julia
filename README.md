@@ -139,7 +139,7 @@ It accepts FASTA filenames in the default FASTA lane and GFA filenames
 (`.gfa` or `.gfa.gz`) with the pinned v0.6.0 FHR contract.
 For a GFA file, the returned `VerifyResult.kind` is `"gfa"`. Supply the
 absolute path and SHA-256 of a trusted native
-shared library built from Tools [core-v0.4.0](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Tools/tree/core-v0.4.0).
+shared library built from Tools [core-v0.6.0](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Tools/tree/core-v0.6.0).
 
 ```julia
 using FAIRBioHeaders

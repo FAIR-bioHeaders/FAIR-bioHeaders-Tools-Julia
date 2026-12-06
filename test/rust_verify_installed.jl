@@ -3,6 +3,7 @@ using FAIRBioHeaders
 using Test
 using SHA
 using Base64
+using Libdl
 using TOML
 
 include(joinpath(@__DIR__, "..", "tools", "probes", "fhcore-cabi-probe", "check_receipt.jl"))
@@ -132,7 +133,7 @@ function exercise(package, library, sha, receipt, probe_receipt, gfa_fixture)
         original_checksum = only(match(r"(?m)^;~checksum: (\S+)", text).captures)
         record_case(cases, "valid") do
             result = verify(good)
-            @test fh_engine_version(; library, sha256 = sha) == "0.4.0"
+            @test fh_engine_version(; library, sha256 = sha) == "0.6.0"
             @test result isa VerifyResult
             @test result.ok
             @test result.path == good && result.kind == "fasta"
@@ -222,11 +223,22 @@ function exercise(package, library, sha, receipt, probe_receipt, gfa_fixture)
             @test occursin("contains NUL", sprint(showerror, failure))
         end
         record_case(cases, "discovery") do
-            @test_throws ArgumentError rust_verify(good; library = basename(library), sha256 = sha)
-            @test_throws ArgumentError rust_verify(good; library, sha256 = "0"^64)
+            @test_throws ArgumentError("libfhcore requires an absolute path") rust_verify(good; library = basename(library), sha256 = sha)
+            @test_throws ArgumentError("libfhcore SHA-256 mismatch") rust_verify(good; library, sha256 = "0"^64)
             absent = joinpath(dir, basename(library))
             @test !ispath(absent)
-            @test_throws ArgumentError rust_verify(good; library = absent, sha256 = sha)
+            @test_throws ArgumentError("libfhcore path must name a regular file") rust_verify(good; library = absent, sha256 = sha)
+            stub = joinpath(loaded, "tools", "probes", "fhcore-cabi-probe", "controls", "stub_fhcore.c")
+            flags = Sys.isapple() ? ["-dynamiclib"] : ["-shared", "-fPIC"]
+            abi_stub = joinpath(dir, "wrong-abi." * Libdl.dlext)
+            engine_stub = joinpath(dir, "wrong-engine." * Libdl.dlext)
+            wrong_engine = "-DSTUB_ENGINE=\"9.9.9\""
+            run(`cc $flags -DSTUB_ABI_MINOR=4 -o $abi_stub $stub`)
+            run(`cc $flags $wrong_engine -o $engine_stub $stub`)
+            @test_throws ArgumentError("expected libfhcore ABI 0.6, got 0.4") rust_verify(
+                good; library = abi_stub, sha256 = bytes2hex(open(sha256, abi_stub)))
+            @test_throws ArgumentError("expected libfhcore 0.6.0, got 9.9.9") rust_verify(
+                good; library = engine_stub, sha256 = bytes2hex(open(sha256, engine_stub)))
             @test_throws ArgumentError verify(joinpath(dir, "unsupported.gff3"))
             @test verify_file(good).ok
         end

@@ -2,9 +2,9 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-# ABI 0.4, Tools core-v0.4.0 (23c2ccd198e709fbb948fc013074647234409766).
+# ABI 0.6, Tools core-v0.6.0 (b1f1468eee8a6594a2d699137780fcca90faa74a).
 # All views from fh_result and fh_error are copied inside their owners' scopes.
-const FHCORE_ENGINE_VERSION = "0.4.0"
+const FHCORE_ENGINE_VERSION = "0.6.0"
 const FHCORE_BUNDLE = "fhb-e4069b5663d5922e"
 const FHCORE_MANIFEST_SHA256 = "e4069b5663d5922eb8e4cbe76bff09300fd4cd9a8390776ff36e61d49d14724b"
 const FH_OK = 0
@@ -59,8 +59,8 @@ function _with_fh_library(f, library::AbstractString, expected_sha256::AbstractS
     try
         major = ccall(_fh_symbol(lib, :fh_abi_major), UInt32, ())
         minor = ccall(_fh_symbol(lib, :fh_abi_minor), UInt32, ())
-        (major, minor) == (0, 4) ||
-            throw(ArgumentError("expected libfhcore ABI 0.4, got $(major).$(minor)"))
+        (major, minor) == (0, 6) ||
+            throw(ArgumentError("expected libfhcore ABI 0.6, got $(major).$(minor)"))
         version = _fh_version(lib)
         version == FHCORE_ENGINE_VERSION ||
             throw(ArgumentError("expected libfhcore $(FHCORE_ENGINE_VERSION), got $(version)"))
@@ -73,8 +73,8 @@ end
 """
     fh_engine_version(; library, sha256) -> String
 
-Return the version copied from an identified libfhcore ABI 0.4 binary. Supply the
-absolute path and expected SHA-256 of a trusted native build from Tools core-v0.4.0.
+Return the version copied from an identified libfhcore ABI 0.6 binary. Supply the
+absolute path and expected SHA-256 of a trusted native build from Tools core-v0.6.0.
 """
 fh_engine_version(; library::AbstractString, sha256::AbstractString) =
     _with_fh_library((_, version) -> version, library, sha256)
@@ -225,7 +225,7 @@ end
 """
     rust_verify(path; library, sha256) -> VerifyResult
 
-Opt in to ABI 0.4 file verification for FASTA or GFA carrying v0.6.0 FHR metadata.
+Opt in to ABI 0.6 file verification for FASTA or GFA carrying v0.6.0 FHR metadata.
 The trusted native library must be supplied by absolute path and SHA-256. The
 engine uses the pinned core bundle and its default support profile. `verify_file`
 remains the supported Julia path for other containers, older and raw-main

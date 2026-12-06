@@ -15,18 +15,18 @@ writes under `src/` or `test/`.
 
 ## Artifact prerequisite (there is no published C-ABI library)
 
-No released `libfhcore` shared library exists. The `core-v0.4.0` wheels/sdist
-carry the Python extension module, whose `_native.abi3.so` exports **zero**
-`fh_*` symbols; the C ABI is not a published artifact. The probe therefore
+No released `libfhcore` shared library exists. The `core-v0.6.0` wheels/sdist
+carry the Python extension module. The release has no standalone C ABI
+shared library asset. The probe therefore
 requires a library **built from the pinned Tools source**:
 
 | Item | Value |
 | --- | --- |
 | Repository | `FAIR-bioHeaders/FAIR-bioHeaders-Tools` |
-| Tag | `core-v0.4.0` (peels to `23c2ccd198e709fbb948fc013074647234409766`) |
+| Tag | `core-v0.6.0` (peels to `b1f1468eee8a6594a2d699137780fcca90faa74a`) |
 | Crate | `fair-bioheaders-tools-capi` |
 | Header | `crates/fair-bioheaders-tools-capi/include/fhcore.h` |
-| Header SHA-256 | `5cc3466dbc6376f725a300ad0648b13292a0a3ef1ffecd89d378e8fb1a68e13c` |
+| Header SHA-256 | `04e2bdc667251ffcd7c492ed3af922aed4b0f68709d6592c216ade2b8b8803b3` |
 
 Build (from that commit):
 
@@ -85,8 +85,8 @@ failing case fails the run.
 | --- | --- |
 | `library-load` | exact-path `dlopen`; no `PATH` search |
 | `header-pin` | header SHA-256 equals the pinned cbindgen output |
-| `abi-identity` | `fh_abi_major`/`fh_abi_minor` == 0.4 |
-| `engine-version` | `fh_engine_version` == `0.4.0` |
+| `abi-identity` | `fh_abi_major`/`fh_abi_minor` == 0.6 |
+| `engine-version` | `fh_engine_version` == `0.6.0` |
 | `symbol-presence` | all 21 resolved `fh_*` symbols present |
 | `capability-enumeration` | 4 capability kinds; `metadata-yaml`/`metadata-json` containers; `R3`,`R4`,`V5`,`V6` rules |
 | `validate-metadata-valid` | YAML `VALIDATE` → `FH_OUTCOME_VALID`, schema layer pass, schema SHA-256 pinned |
@@ -143,7 +143,7 @@ and require the manifest to fail for exactly their declared reason: the
 `absent`, `failing` and `duplicated` fields of its detail must match, so a
 dropped or duplicated case cannot hide behind unrelated failures. Operational
 calls in the probe are gated on the library reporting the pinned identity, so a
-rejected library is never called with 0.4 signatures.
+rejected library is never used for verification.
 
 ### Control infrastructure language
 
@@ -213,7 +213,7 @@ the manifest guard (18 total)**. New required cases are `source-pin`,
 `library-digest` and `bundle-identity`.
 
 The source checkout must be a clean tracked tree at
-`23c2ccd198e709fbb948fc013074647234409766`, and its bundle manifest must have
+`b1f1468eee8a6594a2d699137780fcca90faa74a`, and its bundle manifest must have
 SHA-256 `e4069b5663d5922eb8e4cbe76bff09300fd4cd9a8390776ff36e61d49d14724b`.
 The existing `fh_result_provenance` export supplies the measured
 `fhb-e4069b5663d5922e` bundle ID and full manifest digest; no ABI export is added.
