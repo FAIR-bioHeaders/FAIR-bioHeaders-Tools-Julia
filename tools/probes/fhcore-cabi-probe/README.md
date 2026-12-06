@@ -15,10 +15,8 @@ writes under `src/` or `test/`.
 
 ## Artifact prerequisite (there is no published C-ABI library)
 
-No released `libfhcore` shared library exists. The `core-v0.6.0` wheels/sdist
-carry the Python extension module. The release has no standalone C ABI
-shared library asset. The probe therefore
-requires a library **built from the pinned Tools source**:
+The `core-v0.6.0` release provides Python wheels and source archives. The probe
+requires a standalone shared library **built from the pinned Tools source**:
 
 | Item | Value |
 | --- | --- |
@@ -35,8 +33,11 @@ cargo build -p fair-bioheaders-tools-capi --release
 cargo build -p fair-bioheaders-tools-capi --release --features fault-injection
 ```
 
-Measured on the authoring host (macOS 27.2.0, Darwin arm64/aarch64, Apple clang
-21.0.0, rustc/cargo 1.100.1, Julia 1.13.4, Darwin system libc):
+### Historical ABI 0.4 measurements
+
+The following receipt used `core-v0.4.0` on the authoring host (macOS 27.2.0,
+Darwin arm64/aarch64, Apple clang 21.0.0, rustc/cargo 1.100.1, Julia 1.13.4,
+Darwin system libc):
 
 | Artifact | Bytes | SHA-256 |
 | --- | --- | --- |
@@ -156,10 +157,10 @@ failure at a time; a Julia-only fake cannot produce a `dlopen`-able library with
 chosen `fh_*` definitions. Recorded here as the required justification for an
 otherwise-unrelated-language artifact.
 
-## Measured host facts
+## Historical ABI 0.4 host facts
 
-The receipt records `os`, `arch`, `julia` and `libc`. Two native hosts have been
-measured, and both are green:
+The ABI 0.4 receipt recorded `os`, `arch`, `julia` and `libc` on two native
+hosts:
 
 | Host | os / arch / libc | Julia | Result |
 | --- | --- | --- | --- |
@@ -228,9 +229,9 @@ Add these required arguments to **both** commands in Running:
 --fault-sha256 <trusted-test-only-library-sha256>
 ```
 
-For the already measured Darwin libraries, the two SHA-256 values in the
-Artifact prerequisite table are the pins. The runner verifies each hash **before
-`dlopen`**; it does not discover or bless a new hash itself. CI binds hashes
+Supply the trusted SHA-256 values for the selected ABI 0.6 library and its
+matching test-only library. The runner verifies each hash **before `dlopen`**.
+CI binds hashes
 immediately after a clean pinned-source `--locked` build and passes them to the
 separate qualification phase. The build executes from the core checkout so its
 pinned Rust toolchain is selected. This checks the chosen source and artifact
