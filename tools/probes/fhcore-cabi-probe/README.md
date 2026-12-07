@@ -15,18 +15,16 @@ writes under `src/` or `test/`.
 
 ## Artifact prerequisite (there is no published C-ABI library)
 
-No released `libfhcore` shared library exists. The `core-v0.4.0` wheels/sdist
-carry the Python extension module, whose `_native.abi3.so` exports **zero**
-`fh_*` symbols; the C ABI is not a published artifact. The probe therefore
-requires a library **built from the pinned Tools source**:
+The `core-v0.6.0` release provides Python wheels and source archives. The probe
+requires a standalone shared library **built from the pinned Tools source**:
 
 | Item | Value |
 | --- | --- |
 | Repository | `FAIR-bioHeaders/FAIR-bioHeaders-Tools` |
-| Tag | `core-v0.4.0` (peels to `23c2ccd198e709fbb948fc013074647234409766`) |
+| Tag | `core-v0.6.0` (peels to `b1f1468eee8a6594a2d699137780fcca90faa74a`) |
 | Crate | `fair-bioheaders-tools-capi` |
 | Header | `crates/fair-bioheaders-tools-capi/include/fhcore.h` |
-| Header SHA-256 | `5cc3466dbc6376f725a300ad0648b13292a0a3ef1ffecd89d378e8fb1a68e13c` |
+| Header SHA-256 | `04e2bdc667251ffcd7c492ed3af922aed4b0f68709d6592c216ade2b8b8803b3` |
 
 Build (from that commit):
 
@@ -35,8 +33,11 @@ cargo build -p fair-bioheaders-tools-capi --release
 cargo build -p fair-bioheaders-tools-capi --release --features fault-injection
 ```
 
-Measured on the authoring host (macOS 27.2.0, Darwin arm64/aarch64, Apple clang
-21.0.0, rustc/cargo 1.100.1, Julia 1.13.4, Darwin system libc):
+### Historical ABI 0.4 measurements
+
+The following receipt used `core-v0.4.0` on the authoring host (macOS 27.2.0,
+Darwin arm64/aarch64, Apple clang 21.0.0, rustc/cargo 1.100.1, Julia 1.13.4,
+Darwin system libc):
 
 | Artifact | Bytes | SHA-256 |
 | --- | --- | --- |
@@ -85,8 +86,8 @@ failing case fails the run.
 | --- | --- |
 | `library-load` | exact-path `dlopen`; no `PATH` search |
 | `header-pin` | header SHA-256 equals the pinned cbindgen output |
-| `abi-identity` | `fh_abi_major`/`fh_abi_minor` == 0.4 |
-| `engine-version` | `fh_engine_version` == `0.4.0` |
+| `abi-identity` | `fh_abi_major`/`fh_abi_minor` == 0.6 |
+| `engine-version` | `fh_engine_version` == `0.6.0` |
 | `symbol-presence` | all 21 resolved `fh_*` symbols present |
 | `capability-enumeration` | 4 capability kinds; `metadata-yaml`/`metadata-json` containers; `R3`,`R4`,`V5`,`V6` rules |
 | `validate-metadata-valid` | YAML `VALIDATE` → `FH_OUTCOME_VALID`, schema layer pass, schema SHA-256 pinned |
@@ -143,7 +144,7 @@ and require the manifest to fail for exactly their declared reason: the
 `absent`, `failing` and `duplicated` fields of its detail must match, so a
 dropped or duplicated case cannot hide behind unrelated failures. Operational
 calls in the probe are gated on the library reporting the pinned identity, so a
-rejected library is never called with 0.4 signatures.
+rejected library is never used for verification.
 
 ### Control infrastructure language
 
@@ -156,10 +157,10 @@ failure at a time; a Julia-only fake cannot produce a `dlopen`-able library with
 chosen `fh_*` definitions. Recorded here as the required justification for an
 otherwise-unrelated-language artifact.
 
-## Measured host facts
+## Historical ABI 0.4 host facts
 
-The receipt records `os`, `arch`, `julia` and `libc`. Two native hosts have been
-measured, and both are green:
+The ABI 0.4 receipt recorded `os`, `arch`, `julia` and `libc` on two native
+hosts:
 
 | Host | os / arch / libc | Julia | Result |
 | --- | --- | --- | --- |
@@ -213,7 +214,7 @@ the manifest guard (18 total)**. New required cases are `source-pin`,
 `library-digest` and `bundle-identity`.
 
 The source checkout must be a clean tracked tree at
-`23c2ccd198e709fbb948fc013074647234409766`, and its bundle manifest must have
+`b1f1468eee8a6594a2d699137780fcca90faa74a`, and its bundle manifest must have
 SHA-256 `e4069b5663d5922eb8e4cbe76bff09300fd4cd9a8390776ff36e61d49d14724b`.
 The existing `fh_result_provenance` export supplies the measured
 `fhb-e4069b5663d5922e` bundle ID and full manifest digest; no ABI export is added.
@@ -228,9 +229,9 @@ Add these required arguments to **both** commands in Running:
 --fault-sha256 <trusted-test-only-library-sha256>
 ```
 
-For the already measured Darwin libraries, the two SHA-256 values in the
-Artifact prerequisite table are the pins. The runner verifies each hash **before
-`dlopen`**; it does not discover or bless a new hash itself. CI binds hashes
+Supply the trusted SHA-256 values for the selected ABI 0.6 library and its
+matching test-only library. The runner verifies each hash **before `dlopen`**.
+CI binds hashes
 immediately after a clean pinned-source `--locked` build and passes them to the
 separate qualification phase. The build executes from the core checkout so its
 pinned Rust toolchain is selected. This checks the chosen source and artifact

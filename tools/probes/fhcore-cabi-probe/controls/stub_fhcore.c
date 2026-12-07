@@ -19,10 +19,10 @@
 #define STUB_ABI_MAJOR 0
 #endif
 #ifndef STUB_ABI_MINOR
-#define STUB_ABI_MINOR 4
+#define STUB_ABI_MINOR 6
 #endif
 #ifndef STUB_ENGINE
-#define STUB_ENGINE "0.4.0"
+#define STUB_ENGINE "0.6.0"
 #endif
 
 uint32_t fh_abi_major(void) { return STUB_ABI_MAJOR; }

@@ -13,7 +13,7 @@ using Libdl
 
 # -------------------------------------------------------------------------
 # C ABI constants, copied from crates/fair-bioheaders-tools-capi/include/fhcore.h
-# at Tools tag core-v0.4.0 (commit 23c2ccd198e709fbb948fc013074647234409766).
+# at Tools tag core-v0.6.0 (commit b1f1468eee8a6594a2d699137780fcca90faa74a).
 # The probe fails closed when the library disagrees with these expectations.
 # -------------------------------------------------------------------------
 const FH_OP_VALIDATE = 0
@@ -58,12 +58,12 @@ const FH_DIAG_BYTE_LEN = 4
 
 # Pins name the reviewed source, interface and resource bundle separately.
 # A header digest alone does not identify the implementation that built a library.
-const EXPECTED_ABI = (0, 4)
-const EXPECTED_ENGINE = "0.4.0"
-const EXPECTED_SOURCE = "23c2ccd198e709fbb948fc013074647234409766"
+const EXPECTED_ABI = (0, 6)
+const EXPECTED_ENGINE = "0.6.0"
+const EXPECTED_SOURCE = "b1f1468eee8a6594a2d699137780fcca90faa74a"
 const EXPECTED_BUNDLE_ID = "fhb-e4069b5663d5922e"
 const EXPECTED_BUNDLE_SHA256 = "e4069b5663d5922eb8e4cbe76bff09300fd4cd9a8390776ff36e61d49d14724b"
-const EXPECTED_HEADER_SHA256 = "5cc3466dbc6376f725a300ad0648b13292a0a3ef1ffecd89d378e8fb1a68e13c"
+const EXPECTED_HEADER_SHA256 = "04e2bdc667251ffcd7c492ed3af922aed4b0f68709d6592c216ade2b8b8803b3"
 const EXPECTED_SCHEMA_SHA256 = "694ab5afaf8c3743eacf9e2aacb5551f7cbe37073b6f4afc3ae4a65b47f9d4df"
 
 # The symbols the probe resolves. `fh_test_panic` is deliberately absent: it is
