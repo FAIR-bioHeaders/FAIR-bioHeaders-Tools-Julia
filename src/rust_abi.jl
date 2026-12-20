@@ -7,6 +7,12 @@
 const FHCORE_ENGINE_VERSION = "0.6.0"
 const FHCORE_BUNDLE = "fhb-e4069b5663d5922e"
 const FHCORE_MANIFEST_SHA256 = "e4069b5663d5922eb8e4cbe76bff09300fd4cd9a8390776ff36e61d49d14724b"
+const FHCORE_JULIA_FHR_PROFILE = "test-narrow"
+const FHCORE_JULIA_FHR_RELEASES = let
+    releases = String[r for r in keys(REGISTRY["files"]) if r != "main"]
+    push!(releases, "v0.6.0")
+    Set(releases)
+end
 const FH_OK = 0
 const FH_E_RANGE = 4
 const FH_OP_VERIFY = 1
@@ -47,7 +53,10 @@ _fh_version(lib) = _fh_text(:fh_engine_version) do p, n
     ccall(_fh_symbol(lib, :fh_engine_version), Cint, (FhText, FhLength), p, n)
 end
 
-function _with_fh_library(f, library::AbstractString, expected_sha256::AbstractString)
+function _with_fh_library(f, library::AbstractString, expected_sha256::AbstractString;
+                          profile::Union{Nothing,AbstractString} = nothing)
+    profile === nothing || profile == FHCORE_JULIA_FHR_PROFILE ||
+        throw(ArgumentError("unsupported Rust engine profile: $profile"))
     isabspath(library) || throw(ArgumentError("libfhcore requires an absolute path"))
     occursin(r"\A[0-9a-f]{64}\z", expected_sha256) ||
         throw(ArgumentError("libfhcore requires an exact lowercase SHA-256"))
@@ -64,7 +73,7 @@ function _with_fh_library(f, library::AbstractString, expected_sha256::AbstractS
         version = _fh_version(lib)
         version == FHCORE_ENGINE_VERSION ||
             throw(ArgumentError("expected libfhcore $(FHCORE_ENGINE_VERSION), got $(version)"))
-        return f(lib, version)
+        return f(lib, version, profile)
     finally
         Libdl.dlclose(lib)
     end
@@ -77,7 +86,36 @@ Return the version copied from an identified libfhcore ABI 0.6 binary. Supply th
 absolute path and expected SHA-256 of a trusted native build from Tools core-v0.6.0.
 """
 fh_engine_version(; library::AbstractString, sha256::AbstractString) =
-    _with_fh_library((_, version) -> version, library, sha256)
+    _with_fh_library((_, version, _) -> version, library, sha256)
+
+function _fh_engine_with_profile(lib, profile::Union{Nothing,AbstractString})
+    engine, err = Ref{FhHandle}(C_NULL), Ref{FhHandle}(C_NULL)
+    if profile === nothing
+        rc = ccall(_fh_symbol(lib, :fh_engine_new), Cint,
+            (FhHandle, Ref{FhHandle}, Ref{FhHandle}), C_NULL, engine, err)
+        rc == FH_OK || _throw_and_free_fh_error(lib, :fh_engine_new, rc, err)
+        engine[] != C_NULL || throw(RustBindingError(:fh_engine_new, -1, "null engine"))
+        return engine[]
+    end
+
+    options = Ref{FhHandle}(C_NULL)
+    rc = ccall(_fh_symbol(lib, :fh_options_new), Cint, (Ref{FhHandle},), options)
+    rc == FH_OK || throw(_fh_call_error(lib, :fh_options_new, rc, C_NULL))
+    options[] != C_NULL || throw(RustBindingError(:fh_options_new, -1, "null options"))
+    profile_bytes = codeunits(String(profile))
+    try
+        rc = GC.@preserve profile_bytes ccall(_fh_symbol(lib, :fh_options_set_profile), Cint,
+            (FhHandle, Ptr{UInt8}, Csize_t), options[], pointer(profile_bytes), length(profile_bytes))
+        rc == FH_OK || throw(_fh_call_error(lib, :fh_options_set_profile, rc, C_NULL))
+        rc = ccall(_fh_symbol(lib, :fh_engine_new), Cint,
+            (FhHandle, Ref{FhHandle}, Ref{FhHandle}), options[], engine, err)
+        rc == FH_OK || _throw_and_free_fh_error(lib, :fh_engine_new, rc, err)
+        engine[] != C_NULL || throw(RustBindingError(:fh_engine_new, -1, "null engine"))
+        return engine[]
+    finally
+        ccall(_fh_symbol(lib, :fh_options_free), Cvoid, (FhHandle,), options[])
+    end
+end
 
 function _fh_call_error(lib, operation, rc, handle)
     message = handle == C_NULL ? "ABI call supplied no error detail" :
@@ -86,6 +124,13 @@ function _fh_call_error(lib, operation, rc, handle)
                   handle, p, n)
         end
     return RustBindingError(operation, rc, message)
+end
+
+function _throw_and_free_fh_error(lib, operation, rc, handle::Ref{FhHandle})
+    error = _fh_call_error(lib, operation, rc, handle[])
+    ccall(_fh_symbol(lib, :fh_error_free), Cvoid, (FhHandle,), handle[])
+    handle[] = C_NULL
+    throw(error)
 end
 
 function _fh_result_text(lib, name, result, field; optional = false)
@@ -156,7 +201,7 @@ function _fh_value(lib, v)
     return values
 end
 
-function _fh_verify_result(lib, result, path, kind)
+function _fh_verify_result(lib, result, path, kind, profile::Union{Nothing,AbstractString})
     provenance(i) = _fh_result_text(lib, :fh_result_provenance, result, i)
     (provenance(2), provenance(3)) == (FHCORE_BUNDLE, FHCORE_MANIFEST_SHA256) ||
         throw(ArgumentError("libfhcore resource bundle mismatch"))
@@ -173,7 +218,10 @@ function _fh_verify_result(lib, result, path, kind)
             ccall(_fh_symbol(lib, :fh_diag_text), Cint,
                   (FhHandle, Csize_t, Cint, FhText, FhLength), result, index, field, p, n)
         end
-        code, message = info(0), info(2)
+        code, rule_text, message = info(0), _fh_text(:fh_diag_text; optional = true) do p, n
+            ccall(_fh_symbol(lib, :fh_diag_text), Cint,
+                  (FhHandle, Csize_t, Cint, FhText, FhLength), result, index, 1, p, n)
+        end, info(2)
         severity = Ref{Int64}()
         _fh_check(ccall(_fh_symbol(lib, :fh_diag_int), Cint,
             (FhHandle, Csize_t, Cint, Ref{Int64}), result, index, 0, severity), :fh_diag_int)
@@ -186,7 +234,8 @@ function _fh_verify_result(lib, result, path, kind)
             (FhHandle, Csize_t, Cint, Ref{Int64}), result, index, 2, diagnostic_line), :fh_diag_int)
         location = pointer_location === nothing || isempty(pointer_location) ? "" : " at $(pointer_location)"
         diagnostic_line[] >= 1 && (location *= " (line $(diagnostic_line[]))")
-        detail = "$(code): $(message)$(location)"
+        rule_tag = rule_text === nothing || isempty(rule_text) ? "" : " (rule $(rule_text))"
+        detail = "$(code): $(message)$(location)$(rule_tag)"
         if severity[] == 1
             push!(warnings, detail)
         elseif severity[] != 0
@@ -203,13 +252,16 @@ function _fh_verify_result(lib, result, path, kind)
     outcome == 1 && isempty(errors) && push!(errors, "libfhcore reported invalid verification")
 
     selected(field) = _fh_result_text(lib, :fh_result_selection, result, field; optional = true)
+    header_type = selected(0)
     release = selected(1)
-    if release == "v0.6.0" && selected(0) == "FHR"
+    accepted = header_type == "FHR" &&
+        (release == "v0.6.0" || (profile !== nothing && release in FHCORE_JULIA_FHR_RELEASES))
+    if accepted
         bundled_sha256 = bytes2hex(open(sha256, _path("FHR", release)))
         selected(3) == bundled_sha256 ||
             throw(RustBindingError(:fh_result_selection, -1, "selected contract digest mismatch"))
     elseif release !== nothing
-        push!(not_checked, "unsupported schema version in the Julia Rust $(uppercase(kind)) slice: $(release) ($(selected(0)))")
+        push!(not_checked, "unsupported schema version in the Julia Rust $(uppercase(kind)) slice: $(release) ($(header_type))")
     elseif outcome == 0
         throw(RustBindingError(:fh_result_selection, -1, "valid result without a selected contract"))
     end
@@ -223,20 +275,27 @@ function _fh_verify_result(lib, result, path, kind)
 end
 
 """
-    rust_verify(path; library, sha256) -> VerifyResult
+    rust_verify(path; library, sha256, profile = nothing) -> VerifyResult
 
-Opt in to ABI 0.6 file verification for FASTA or GFA carrying v0.6.0 FHR metadata.
-The trusted native library must be supplied by absolute path and SHA-256. The
-engine uses the pinned core bundle and its default support profile. `verify_file`
-remains the supported Julia path for other containers, older and raw-main
-contracts, and draft/unchecked modes.
+Opt in to ABI 0.6 file verification for FASTA or GFA carrying FHR metadata.
+The trusted native library must be supplied by absolute path and SHA-256. With
+`profile = nothing` (the existing bounded behavior), the engine's default support
+profile is used and only the v0.6.0 FHR result is accepted. Passing
+`profile = "test-narrow"` selects the bundled core-v0.6.0 Julia FHR support profile
+(current release v0.6.0, released v0.3.0--v0.6.0, no draft lane) for conformance
+coverage of the released FHR FASTA/GFA fixtures. Every accepted selected contract is
+still checked against this package's bundled digest-pinned contract bytes.
+
+`verify_file` remains the default Julia path for other containers, draft and
+unchecked modes. The Rust profile never opens a draft lane.
 
 Invalid, unsupported, and engine-limit outcomes live in the result. ABI failures
 throw `RustBindingError`. The adapter copies metadata into native Julia values
 before releasing the result, including `BigInt` integers and exact
 `Rational{BigInt}` decimals where needed. Decimal scale outside ±4096 is refused.
 """
-function rust_verify(path::AbstractString; library::AbstractString, sha256::AbstractString)
+function rust_verify(path::AbstractString; library::AbstractString, sha256::AbstractString,
+                     profile::Union{Nothing,AbstractString} = nothing)
     kind = kind_of(path)
     container = if kind == "fasta"
         FH_C_FASTA
@@ -245,27 +304,24 @@ function rust_verify(path::AbstractString; library::AbstractString, sha256::Abst
     else
         throw(ArgumentError("rust_verify requires a FASTA or GFA filename in the FHR lane"))
     end
-    return _with_fh_library(library, sha256) do lib, _
-        engine, result, err = (Ref{FhHandle}(C_NULL) for _ in 1:3)
-        free_engine = _fh_symbol(lib, :fh_engine_free)
+    return _with_fh_library(library, sha256; profile = profile) do lib, _, active_profile
+        result, err = Ref{FhHandle}(C_NULL), Ref{FhHandle}(C_NULL)
+        engine = C_NULL
         free_result = _fh_symbol(lib, :fh_result_free)
         free_error = _fh_symbol(lib, :fh_error_free)
         try
-            rc = ccall(_fh_symbol(lib, :fh_engine_new), Cint,
-                (FhHandle, Ref{FhHandle}, Ref{FhHandle}), C_NULL, engine, err)
-            rc == FH_OK || throw(_fh_call_error(lib, :fh_engine_new, rc, err[]))
-            engine[] != C_NULL || throw(RustBindingError(:fh_engine_new, -1, "null engine"))
+            engine = _fh_engine_with_profile(lib, active_profile)
             bytes = codeunits(String(path))
             rc = GC.@preserve bytes ccall(_fh_symbol(lib, :fh_verify_file), Cint,
                 (FhHandle, Cint, Cint, Ptr{UInt8}, Csize_t, Ref{FhHandle}, Ref{FhHandle}),
-                engine[], FH_OP_VERIFY, container, pointer(bytes), length(bytes), result, err)
+                engine, FH_OP_VERIFY, container, pointer(bytes), length(bytes), result, err)
             rc == FH_OK || throw(_fh_call_error(lib, :fh_verify_file, rc, err[]))
             result[] != C_NULL || throw(RustBindingError(:fh_verify_file, -1, "null result"))
-            return _fh_verify_result(lib, result[], path, kind)
+            return _fh_verify_result(lib, result[], path, kind, active_profile)
         finally
             ccall(free_result, Cvoid, (FhHandle,), result[])
             ccall(free_error, Cvoid, (FhHandle,), err[])
-            ccall(free_engine, Cvoid, (FhHandle,), engine[])
+            ccall(_fh_symbol(lib, :fh_engine_free), Cvoid, (FhHandle,), engine)
         end
     end
 end

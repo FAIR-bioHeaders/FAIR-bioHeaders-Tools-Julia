@@ -136,10 +136,15 @@ verifier. After any byte change to a header, recombine with the toolkit.
 
 `rust_verify` returns the same `VerifyResult` structure as `verify_file`.
 It accepts FASTA filenames in the default FASTA lane and GFA filenames
-(`.gfa` or `.gfa.gz`) with the pinned v0.6.0 FHR contract.
-For a GFA file, the returned `VerifyResult.kind` is `"gfa"`. Supply the
-absolute path and SHA-256 of a trusted native
-shared library built from Tools [core-v0.6.0](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Tools/tree/core-v0.6.0).
+(`.gfa` or `.gfa.gz`). The existing default path verifies a result selected
+against the pinned v0.6.0 FHR contract. Passing the explicit
+`profile = "test-narrow"` opt-in selects the bundled core-v0.6.0 consumer
+profile (current release v0.6.0, released v0.3.0--v0.6.0 and no draft lane) for
+installed FHR FASTA/GFA conformance. Every accepted selected contract must still
+digest to this package's bundled schema copy. For a GFA file, the returned
+`VerifyResult.kind` is `"gfa"`. Supply the absolute path and SHA-256 of a trusted
+native shared library built from Tools
+[core-v0.6.0](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Tools/tree/core-v0.6.0).
 
 ```julia
 using FAIRBioHeaders
@@ -158,6 +163,28 @@ Use `verify_file` for the existing Julia behavior, including historical and
 raw-main selection, draft lanes and other containers. The Rust slice requires a
 separately supplied library. JLL delivery, musl/Alpine support, and a default
 backend change remain separate.
+
+### Installed Rust FHR conformance
+
+`test/rust_verify_conformance_installed.jl` selects all 154 eligible released
+FHR FASTA/GFA vectors from the frozen specification `v0.6.0` manifest, executes
+each through the public `rust_verify` profile described above, compares every
+fixture and disposition against `test/reference/rust-verify-fhr-v0.6.0-ledger.json`,
+and writes a property ledger plus per-ID JSON evidence. This supplemental
+Rust-path evidence does not replace the default 291-vector `verify_file` gate.
+
+```sh
+julia --startup-file=no --threads=2 --project=<installed-environment> \
+  <installed-package>/test/rust_verify_conformance_installed.jl \
+  <installed-package> <absolute-libfhcore> <library-sha256> \
+  <fresh-properties-file> <fresh-probe-receipt> <specification-conformance-dir>
+```
+
+The runner must execute outside the package and requires a C-ABI probe receipt for
+the same exact library. Missing or changed fixtures, a wrong manifest digest,
+duplicate or absent IDs, zero executed vectors, skipped required cases, a wrong
+expected disposition, or a non-ABI-0.6 library fails before a receipt is written.
+
 
 ### Existing Julia suite
 

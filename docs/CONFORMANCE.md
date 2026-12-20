@@ -63,6 +63,32 @@ Skips are decided by the runner and printed per vector (`decided = false`);
 `test/runtests.jl` asserts zero decided failures, the expected totals and that no
 compressed vector remains undecided.
 
+## Opt-in Rust FHR FASTA/GFA coverage, separate evidence
+
+The frozen native 291-vector gate remains the default `verify_file` acceptance path.
+`test/rust_verify_conformance_installed.jl` is a separate installed-package runner for
+the eligible released FHR FASTA/GFA verification fixtures. Before any Rust call it
+partitions the pinned manifest by format, container and transport, then executes all
+154 `fasta` and `gfa` IDs through public `rust_verify` with the explicit
+`test-narrow` core-v0.6.0 consumer profile (current release v0.6.0, released
+v0.3.0--v0.6.0, no draft lane). The profile is opt-in; `rust_verify`'s existing
+default profile and `verify_file` behavior are unchanged.
+
+The measured partition is:
+
+| axis | counts |
+| --- | --- |
+| container | FASTA 98, GFA 56 |
+| transport | plain 147, gzip 5, BGZF 2 |
+| manifest disposition | valid 55, invalid 97, unsupported-version 2 |
+| citation class | w3id release 134, raw-main 10, raw-ref 4, other/unknown 2, malformed/no direct header 4 |
+| excluded | FHP FASTA 36, FHGFF3 38, JSON-LD 37, microdata 26 |
+
+`test/reference/rust-verify-fhr-v0.6.0-ledger.json` is not the selector. It pins each
+eligible fixture digest and accepted disposition, so changed or missing fixtures and
+accidental result drift fail before a receipt is written. Absent, zero, duplicate or
+unfinished required cases also fail. See `README.md` for the repeatable command.
+
 ## Parity statement, bounded
 
 228/228 decided vectors pass on the four sequence formats (FHR FASTA + GFA, FHP,

@@ -30,14 +30,16 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Check out the pinned FHR v0.6.0 GFA example
+      - name: Check out the pinned FHR v0.6.0 GFA example and conformance suite
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
           repository: FAIR-bioHeaders/FAIR-bioHeaders-Specification
           ref: 0ae18b00ee4bd71ab2dc28bae706b0f9d195076b # v0.6.0
-          path: .gfa-spec
-          sparse-checkout: examples/example.fhr.gfa
+          path: .spec
+          sparse-checkout: |
+            examples/example.fhr.gfa
+            conformance
           sparse-checkout-cone-mode: false
 
       # The C ABI is not a published artifact: build it from the pinned source.
@@ -146,7 +148,28 @@ jobs:
             "$stage/package/test/rust_verify_installed.jl" \
             "$stage/package" "$RUNNER_TEMP/fhcore/libfhcore.so" \
             "$FHCORE_LIB_SHA256" "$RUNNER_TEMP/fhcore/installed-verification.toml" "$RECEIPT" \
-            "$GITHUB_WORKSPACE/.gfa-spec/examples/example.fhr.gfa"
+            "$GITHUB_WORKSPACE/.spec/examples/example.fhr.gfa"
+
+      - name: Exercise installed Rust FHR FASTA/GFA conformance (Julia-native)
+        run: |
+          set -euo pipefail
+          stage=$(mktemp -d "$RUNNER_TEMP/julia-verify-conformance.XXXXXXXX")
+          mkdir "$stage/package" "$stage/environment"
+          export JULIA_BINDING_COMMIT
+          JULIA_BINDING_COMMIT=$(git rev-parse HEAD)
+          git archive "$JULIA_BINDING_COMMIT" > "$stage/package.tar"
+          tar -xf "$stage/package.tar" -C "$stage/package"
+          cd "$stage"
+          julia --startup-file=no --project=environment -e '
+            using Pkg
+            Pkg.develop(path=ARGS[1])
+            Pkg.instantiate()
+          ' "$stage/package"
+          julia --startup-file=no --threads=2 --project=environment \
+            "$stage/package/test/rust_verify_conformance_installed.jl" \
+            "$stage/package" "$RUNNER_TEMP/fhcore/libfhcore.so" \
+            "$FHCORE_LIB_SHA256" "$RUNNER_TEMP/fhcore/installed-conformance.properties" \
+            "$RECEIPT" "$GITHUB_WORKSPACE/.spec/conformance"
 
       - name: Upload the probe receipt
         if: always()
@@ -160,4 +183,6 @@ jobs:
             ${{ runner.temp }}/fhcore/receipt.json
             ${{ runner.temp }}/fhcore/controls.json
             ${{ runner.temp }}/fhcore/installed-verification.toml
+            ${{ runner.temp }}/fhcore/installed-conformance.properties
+            ${{ runner.temp }}/fhcore/installed-conformance-ledger.json
           if-no-files-found: error
