@@ -93,7 +93,7 @@ function _fh_engine_with_profile(lib, profile::Union{Nothing,AbstractString})
     if profile === nothing
         rc = ccall(_fh_symbol(lib, :fh_engine_new), Cint,
             (FhHandle, Ref{FhHandle}, Ref{FhHandle}), C_NULL, engine, err)
-        rc == FH_OK || throw(_fh_call_error(lib, :fh_engine_new, rc, err[]))
+        rc == FH_OK || _throw_and_free_fh_error(lib, :fh_engine_new, rc, err)
         engine[] != C_NULL || throw(RustBindingError(:fh_engine_new, -1, "null engine"))
         return engine[]
     end
@@ -109,7 +109,7 @@ function _fh_engine_with_profile(lib, profile::Union{Nothing,AbstractString})
         rc == FH_OK || throw(_fh_call_error(lib, :fh_options_set_profile, rc, C_NULL))
         rc = ccall(_fh_symbol(lib, :fh_engine_new), Cint,
             (FhHandle, Ref{FhHandle}, Ref{FhHandle}), options[], engine, err)
-        rc == FH_OK || throw(_fh_call_error(lib, :fh_engine_new, rc, err[]))
+        rc == FH_OK || _throw_and_free_fh_error(lib, :fh_engine_new, rc, err)
         engine[] != C_NULL || throw(RustBindingError(:fh_engine_new, -1, "null engine"))
         return engine[]
     finally
@@ -124,6 +124,13 @@ function _fh_call_error(lib, operation, rc, handle)
                   handle, p, n)
         end
     return RustBindingError(operation, rc, message)
+end
+
+function _throw_and_free_fh_error(lib, operation, rc, handle::Ref{FhHandle})
+    error = _fh_call_error(lib, operation, rc, handle[])
+    ccall(_fh_symbol(lib, :fh_error_free), Cvoid, (FhHandle,), handle[])
+    handle[] = C_NULL
+    throw(error)
 end
 
 function _fh_result_text(lib, name, result, field; optional = false)

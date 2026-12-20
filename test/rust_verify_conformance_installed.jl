@@ -165,6 +165,23 @@ function comparator_control(v::AbstractDict, result::VerifyResult)
     fails
 end
 
+function control_message(f::Function)
+    try
+        f()
+        return "ACCEPTED"
+    catch e
+        return sprint(showerror, e)
+    end
+end
+
+function ledger_matches(v::AbstractDict, result::VerifyResult, entry::LedgerEntry)
+    entry.id == string(v["id"]) && entry.file == string(v["file"]) &&
+        entry.container == string(v["format"]) && entry.transport == transport_of(v) &&
+        entry.expected == string(v["expected"]) && entry.outcome == outcome_of(result) &&
+        entry.firstRule == first_rule(result.errors) && entry.stated == result.stated &&
+        entry.computed == result.computed
+end
+
 function first_rule(strings)
     for s in strings
         m = match(r"\A([A-Za-z0-9]+)\.", s)
@@ -340,8 +357,10 @@ function run_installed(package, library, sha, properties, probe_properties, suit
             @test ledger[id].transport == transport_of(v)
             @test ledger[id].expected == string(v["expected"])
             @test ledger[id].outcome == outcome_of(results[id])
+            @test ledger[id].firstRule == first_rule(results[id].errors)
             @test ledger[id].stated == results[id].stated
             @test ledger[id].computed == results[id].computed
+            @test ledger_matches(v, results[id], ledger[id])
         end
     end
 
@@ -419,7 +438,6 @@ function run_installed(package, library, sha, properties, probe_properties, suit
             file; library, sha256 = "0"^64, profile = FAIRBioHeaders.FHCORE_JULIA_FHR_PROFILE)
         @test_throws ArgumentError("unsupported Rust engine profile: not-a-profile") rust_verify(
             file; library, sha256 = sha, profile = "not-a-profile")
-        @test_throws ErrorException validate_vector_ids(eligible[1:2])
         @test_throws ErrorException check_cases(Dict{String,Tuple{Int,Int}}(k => (k == "ledger" ? (0, 0) : (1, 0)) for k in REQUIRED))
         @test_throws ErrorException check_cases(delete!(Dict{String,Tuple{Int,Int}}(k => (1, 0) for k in REQUIRED), "ledger"))
     end
@@ -428,8 +446,13 @@ function run_installed(package, library, sha, properties, probe_properties, suit
         counts2 = Dict(k => (1, 0) for k in REQUIRED)
         @test_throws ErrorException check_cases(merge(counts2, Dict("ledger" => (1, 1))))
         @test check_cases(counts2) === nothing
-        duplicate = deepcopy(sorted[1])
-        @test_throws ErrorException validate_vector_ids(vcat(sorted, [duplicate]))
+
+        duplicated_rows = deepcopy(vectors)
+        duplicated_rows[1] = deepcopy(vectors[2])
+        @test length(duplicated_rows) == SUITE_VECTORS
+        duplicate_error = control_message(() -> validate_vector_ids(duplicated_rows))
+        @test occursin("duplicate conformance vector IDs", duplicate_error)
+
         sample_id = first(sort!(collect(get(by_outcome, "valid", String[]))))
         sample = results[sample_id]
         @test !isempty(comparator_control(Dict("id" => "wrong-invalid", "expected" => "invalid", "rule" => "R3"), sample))
@@ -437,35 +460,45 @@ function run_installed(package, library, sha, properties, probe_properties, suit
         @test !isempty(comparator_control(Dict("id" => "wrong-checksum", "expected" => "valid", "checksum" => "A"^42 * "A="), sample))
         @test !isempty(comparator_control(Dict("id" => "wrong-metadata", "expected" => "valid",
                                                "metadata" => Dict("genome" => "not-the-file-genome")), sample))
+
+        invalid_entries = [string(v["id"]) => ledger[string(v["id"])]
+                           for v in sorted if v["expected"] == "invalid" && ledger[string(v["id"])].firstRule !== nothing]
+        wrong_rule, _ = first(invalid_entries)
+        mutated_ledger_entry = deepcopy(ledger[wrong_rule])
+        mutated_ledger_entry.firstRule = "CONTROL-WRONG-RULE"
+        wrong_v = first([v for v in sorted if string(v["id"]) == wrong_rule])
+        @test !ledger_matches(wrong_v, results[wrong_rule], mutated_ledger_entry)
+        @test mutated_ledger_entry.firstRule == "CONTROL-WRONG-RULE"
+        @test ledger[wrong_rule].firstRule != "CONTROL-WRONG-RULE"
     end
     check_cases(cases)
     isempty(failures) || error("Rust conformance expectation failures:\n" * join(failures, "\n"))
 
-    controls = String[]
-    mktempdir() do temp_suite
-        cp(suite, temp_suite; force = true)
-        target = joinpath(temp_suite, ledger["fasta-lf"].file)
+    mktempdir() do mutation_suite
+        cp(suite, mutation_suite; force = true)
+        target = joinpath(mutation_suite, ledger["fasta-lf"].file)
+        expected_digest = ledger["fasta-lf"].fileSha256
         before = read(target)
         after = copy(before)
         after[end] = xor(after[end], UInt8(0x01))
         write(target, after)
         @test before != read(target)
-        try
-            verify_fixtures!(temp_suite, eligible, ledger)
-            push!(controls, "fixture mutation was accepted")
-        catch e
-            push!(controls, "ok: mutation $(sprint(showerror, e))")
-        end
-        rm(joinpath(temp_suite, ledger["gfa-lf"].file))
-        try
-            verify_fixtures!(temp_suite, eligible, ledger)
-            push!(controls, "fixture removal was accepted")
-        catch e
-            push!(controls, "ok: removal $(sprint(showerror, e))")
-        end
+        message = control_message(() -> verify_fixtures!(mutation_suite, eligible, ledger))
+        observed_digest = bytes2hex(open(sha256, target))
+        @test occursin("fixture drift", message)
+        @test occursin("fasta-lf", message)
+        @test occursin(expected_digest, message)
+        @test occursin(observed_digest, message)
+        @test expected_digest != observed_digest
     end
-    @test startswith(controls[1], "ok:")
-    @test startswith(controls[2], "ok:")
+    mktempdir() do removal_suite
+        cp(suite, removal_suite; force = true)
+        rm(joinpath(removal_suite, ledger["gfa-lf"].file))
+        message = control_message(() -> verify_fixtures!(removal_suite, eligible, ledger))
+        @test occursin("missing eligible", message)
+        @test occursin("gfa-lf", message)
+        @test !occursin("fasta-lf", message)
+    end
 
     open(properties, "w") do io
         case_assertions = sum(c[1] for c in values(cases))
