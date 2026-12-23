@@ -132,17 +132,21 @@ verifier. After any byte change to a header, recombine with the toolkit.
 
 ## Tests
 
-### Opt-in Rust FASTA and GFA verification
+### Opt-in Rust verification for the released byte formats
 
 `rust_verify` returns the same `VerifyResult` structure as `verify_file`.
-It accepts FASTA filenames in the default FASTA lane and GFA filenames
-(`.gfa` or `.gfa.gz`). The existing default path verifies a result selected
-against the pinned v0.6.0 FHR contract. Passing the explicit
+It accepts FASTA filenames (`.fasta`/`.fa`/`.fna`, including the FHP
+`.fhp.fasta` lane), GFA filenames (`.gfa` or `.gfa.gz`) and GFF3 filenames
+(`.gff3`, plain or compressed). The existing default path verifies a result
+selected against the pinned v0.6.0 FHR contract. Passing the explicit
 `profile = "test-narrow"` opt-in selects the bundled core-v0.6.0 consumer
 profile (current release v0.6.0, released v0.3.0--v0.6.0 and no draft lane) for
-installed FHR FASTA/GFA conformance. Every accepted selected contract must still
-digest to this package's bundled schema copy. For a GFA file, the returned
-`VerifyResult.kind` is `"gfa"`. Supply the absolute path and SHA-256 of a trusted
+installed released-format conformance (FHR FASTA/GFA, FHP FASTA and FHGFF3);
+without a profile, FHP and FHGFF3 readings report `not_checked`, never a pass.
+Every accepted selected contract must still
+digest to this package's bundled schema copy. The returned
+`VerifyResult.kind` is the container the name selects (`"fasta"`, `"fhp-fasta"`,
+`"gfa"` or `"fhgff3"`). Supply the absolute path and SHA-256 of a trusted
 native shared library built from Tools
 [core-v0.6.0](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Tools/tree/core-v0.6.0).
 
@@ -164,12 +168,13 @@ raw-main selection, draft lanes and other containers. The Rust slice requires a
 separately supplied library. JLL delivery, musl/Alpine support, and a default
 backend change remain separate.
 
-### Installed Rust FHR conformance
+### Installed Rust released-format conformance
 
-`test/rust_verify_conformance_installed.jl` selects all 154 eligible released
-FHR FASTA/GFA vectors from the frozen specification `v0.6.0` manifest, executes
-each through the public `rust_verify` profile described above, compares every
-fixture and disposition against `test/reference/rust-verify-fhr-v0.6.0-ledger.json`,
+`test/rust_verify_conformance_installed.jl` selects all 228 eligible released
+byte-oriented vectors — FHR FASTA and GFA, FHP FASTA and FHGFF3 — from the frozen
+specification `v0.6.0` manifest, executes each through the public `rust_verify`
+profile described above, compares every fixture and disposition against
+`test/reference/rust-verify-released-v0.6.0-ledger.json`,
 and writes a property ledger plus per-ID JSON evidence. This supplemental
 Rust-path evidence does not replace the default 291-vector `verify_file` gate.
 

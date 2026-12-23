@@ -14,6 +14,7 @@
       "firstRule": null,
       "id": "fasta-bgzf",
       "outcome": "valid",
+      "policy": "",
       "stated": "Z1p/siczUlN/N+lDB5Kg6vFRrztGErgLw9H4MfVfZeU=",
       "transport": "bgzf"
     },
@@ -26,6 +27,7 @@
       "firstRule": "R5",
       "id": "fasta-block-literal-checksum",
       "outcome": "invalid",
+      "policy": "",
       "stated": null,
       "transport": "plain"
     },
@@ -38,6 +40,7 @@
       "firstRule": null,
       "id": "fasta-checksum-first",
       "outcome": "valid",
+      "policy": "",
       "stated": "Z1p/siczUlN/N+lDB5Kg6vFRrztGErgLw9H4MfVfZeU=",
       "transport": "plain"
     },
@@ -50,6 +53,7 @@
       "firstRule": "R3",
       "id": "fasta-checksum-terminator-hashed",
       "outcome": "invalid",
+      "policy": "",
       "stated": "H51NNw+QHPpxGXKMIfXdR68k7hKWIPtM75Cxs1wJzzs=",
       "transport": "plain"
     },
@@ -62,6 +66,7 @@
       "firstRule": null,
       "id": "fasta-checksum-trailing-spaces",
       "outcome": "valid",
+      "policy": "",
       "stated": "Z1p/siczUlN/N+lDB5Kg6vFRrztGErgLw9H4MfVfZeU=",
       "transport": "plain"
     },
@@ -74,6 +79,7 @@
       "firstRule": "R5",
       "id": "fasta-comment-on-checksum-line",
       "outcome": "invalid",
+      "policy": "",
       "stated": "Z1p/siczUlN/N+lDB5Kg6vFRrztGErgLw9H4MfVfZeU=",
       "transport": "plain"
     },
@@ -86,6 +92,7 @@
       "firstRule": "R3",
       "id": "fasta-comment-tampered",
       "outcome": "invalid",
+      "policy": "",
       "stated": "qVj9yN+Ooqe+cA0ZNve94bP7wx73HCq+/rP/yZXU6fw=",
       "transport": "plain"
     },
@@ -98,6 +105,7 @@
       "firstRule": null,
       "id": "fasta-comments-and-blank-lines",
       "outcome": "valid",
+      "policy": "",
       "stated": "qVj9yN+Ooqe+cA0ZNve94bP7wx73HCq+/rP/yZXU6fw=",
       "transport": "plain"
     },
@@ -110,6 +118,7 @@
       "firstRule": "R10",
       "id": "fasta-concatenated",
       "outcome": "invalid",
+      "policy": "",
       "stated": null,
       "transport": "plain"
     },
@@ -122,6 +131,7 @@
       "firstRule": "SCHEMA",
       "id": "fasta-continued-checksum",
       "outcome": "invalid",
+      "policy": "",
       "stated": "Z1p/siczUlN/N+lDB5Kg6v",
       "transport": "plain"
     },
@@ -134,6 +144,7 @@
       "firstRule": null,
       "id": "fasta-cr",
       "outcome": "valid",
+      "policy": "",
       "stated": "N+6zIIhkTPWhefoHax7xzt8wKz+vKa2Dv6M/CrMnJE8=",
       "transport": "plain"
     },
@@ -146,6 +157,7 @@
       "firstRule": null,
       "id": "fasta-crlf",
       "outcome": "valid",
+      "policy": "",
       "stated": "lNyA+NbQ5W7vf6uimxP7rpCcPknMko59XicLmy6sK0o=",
       "transport": "plain"
     },
@@ -158,6 +170,7 @@
       "firstRule": "R3",
       "id": "fasta-crlf-normalized-checksum",
       "outcome": "invalid",
+      "policy": "",
       "stated": "Z1p/siczUlN/N+lDB5Kg6vFRrztGErgLw9H4MfVfZeU=",
       "transport": "plain"
     },
@@ -170,6 +183,7 @@
       "firstRule": "R8",
       "id": "fasta-duplicate-key",
       "outcome": "invalid",
+      "policy": "",
       "stated": "a21A88Dir90Eoy3zyMZh83KwF5M3CtwQnnp/Sx91/r4=",
       "transport": "plain"
     },
@@ -182,6 +196,7 @@
       "firstRule": null,
       "id": "fasta-escaped-record-markers",
       "outcome": "valid",
+      "policy": "",
       "stated": "6KeO3AN52A6/kOs1DlPfLQnlR39flxYeotG4Ywt3Kxo=",
       "transport": "plain"
     },
@@ -194,6 +209,7 @@
       "firstRule": "R8",
       "id": "fasta-extension-duplicate-key",
       "outcome": "invalid",
+      "policy": "",
       "stated": "lvDfLttX/tn167fmI1G6fegJumb1eL9rzgAnG3ecClM=",
       "transport": "plain"
     },
@@ -206,6 +222,7 @@
       "firstRule": null,
       "id": "fasta-extension-fields",
       "outcome": "valid",
+      "policy": "",
       "stated": "jc00w4V8jVwPpD1NypFO6uF6Z49bnJzw+CDGnUuPfzQ=",
       "transport": "plain"
     },
@@ -218,6 +235,7 @@
       "firstRule": null,
       "id": "fasta-extension-fields-raw-main",
       "outcome": "valid",
+      "policy": "",
       "stated": "EaK3VJtz8dmDSJ9g73V0wl2jeQ7Pv/rr/jlSHALS4CY=",
       "transport": "plain"
     },
@@ -230,6 +248,7 @@
       "firstRule": "R15",
       "id": "fasta-extension-key-empty-name",
       "outcome": "invalid",
+      "policy": "",
       "stated": "eSBB6soGgSPU4zQEBbk5XGVBso9zLXNV+LuiHrcGpMg=",
       "transport": "plain"
     },
@@ -242,6 +261,7 @@
       "firstRule": "R15",
       "id": "fasta-extension-key-non-ascii",
       "outcome": "invalid",
+      "policy": "",
       "stated": "DRhIrjBNfInrrKqDSyC6iy1J+j3QOOIFrFPph/NcmMM=",
       "transport": "plain"
     },
@@ -254,6 +274,7 @@
       "firstRule": "R15",
       "id": "fasta-extension-key-punctuation-first",
       "outcome": "invalid",
+      "policy": "",
       "stated": "MQqBFV0t8yMkq/k3UPmSdoCF+TDf1g0k2mooZj3tqrA=",
       "transport": "plain"
     },
@@ -266,6 +287,7 @@
       "firstRule": "R15",
       "id": "fasta-extension-key-space",
       "outcome": "invalid",
+      "policy": "",
       "stated": "3F9mbgJvCSGyzkCGiawIqser+MT7kPcd3iBidOnSNEs=",
       "transport": "plain"
     },
@@ -278,6 +300,7 @@
       "firstRule": "R15",
       "id": "fasta-extension-key-trailing-line-feed",
       "outcome": "invalid",
+      "policy": "",
       "stated": "ATbdrDb+/maOInOYE9taVTetA66mSpBCy8flUhn16Lg=",
       "transport": "plain"
     },
@@ -290,6 +313,7 @@
       "firstRule": "R15",
       "id": "fasta-extension-key-uppercase-prefix",
       "outcome": "invalid",
+      "policy": "",
       "stated": "vVHZCvQtyev9tyZroiTjh6ab4NXAGIQJ9BckoLQra0g=",
       "transport": "plain"
     },
@@ -302,6 +326,7 @@
       "firstRule": null,
       "id": "fasta-extension-named-like-standard-field",
       "outcome": "valid",
+      "policy": "",
       "stated": "hD7e8HFFxksa+cCtub2QzvNcFCWXREdZi5YyqGqiC1A=",
       "transport": "plain"
     },
@@ -314,6 +339,7 @@
       "firstRule": "R13",
       "id": "fasta-extension-nan",
       "outcome": "invalid",
+      "policy": "",
       "stated": "Jlyc+l/IXhECzSH3/Kje5gGkdFTgxgp1fISdJ6g0R0M=",
       "transport": "plain"
     },
@@ -326,6 +352,7 @@
       "firstRule": "SCHEMA",
       "id": "fasta-extension-nested",
       "outcome": "invalid",
+      "policy": "",
       "stated": "+cIssZMaR3F4C6L4esQzGv/5GXsFxUb/caveqpvg//M=",
       "transport": "plain"
     },
@@ -338,6 +365,7 @@
       "firstRule": "SCHEMA",
       "id": "fasta-extension-nested-author",
       "outcome": "invalid",
+      "policy": "",
       "stated": "caFl64ckt7dV8brEPH0GxkZux51L7MzrGru0OKeJm4I=",
       "transport": "plain"
     },
@@ -350,6 +378,7 @@
       "firstRule": "R15",
       "id": "fasta-extension-older-release",
       "outcome": "invalid",
+      "policy": "",
       "stated": "v534fG6L8cOQ10pq6WY9ZEZ56TwzqKckLsAPmH3W9ds=",
       "transport": "plain"
     },
@@ -362,6 +391,7 @@
       "firstRule": "R15",
       "id": "fasta-extension-older-release-new-version",
       "outcome": "invalid",
+      "policy": "",
       "stated": "sqElve+sHTPpXUyo7vCgOlDZD++I8oNPqrBxYtaegt0=",
       "transport": "plain"
     },
@@ -374,6 +404,7 @@
       "firstRule": "SCHEMA",
       "id": "fasta-extension-older-version",
       "outcome": "invalid",
+      "policy": "",
       "stated": "qqRAv+NBE+c+5+Ppw3DkK/NTQzbtJCsYACs1OwT8cwg=",
       "transport": "plain"
     },
@@ -386,6 +417,7 @@
       "firstRule": "SCHEMA",
       "id": "fasta-extension-older-version-raw-main",
       "outcome": "invalid",
+      "policy": "",
       "stated": "IJJ3g6x/mx8AWwt26YLCh1ZpeKJ9VisDswtt3h+34xI=",
       "transport": "plain"
     },
@@ -398,6 +430,7 @@
       "firstRule": "R12",
       "id": "fasta-extension-yaml-boolean-word",
       "outcome": "invalid",
+      "policy": "",
       "stated": "qtATGMfbwsYos3s+m/msI3BGzsQFiuYr/+62Cxld5W0=",
       "transport": "plain"
     },
@@ -410,6 +443,7 @@
       "firstRule": "R10",
       "id": "fasta-fhr-line-after-sequence",
       "outcome": "invalid",
+      "policy": "",
       "stated": null,
       "transport": "plain"
     },
@@ -422,6 +456,7 @@
       "firstRule": "R5",
       "id": "fasta-folded-checksum",
       "outcome": "invalid",
+      "policy": "",
       "stated": null,
       "transport": "plain"
     },
@@ -434,6 +469,7 @@
       "firstRule": null,
       "id": "fasta-gzip",
       "outcome": "valid",
+      "policy": "",
       "stated": "Z1p/siczUlN/N+lDB5Kg6vFRrztGErgLw9H4MfVfZeU=",
       "transport": "gzip"
     },
@@ -446,6 +482,7 @@
       "firstRule": null,
       "id": "fasta-gzip-multimember",
       "outcome": "valid",
+      "policy": "",
       "stated": "Z1p/siczUlN/N+lDB5Kg6vFRrztGErgLw9H4MfVfZeU=",
       "transport": "gzip"
     },
@@ -458,6 +495,7 @@
       "firstRule": "R3",
       "id": "fasta-gzip-sequence-tampered",
       "outcome": "invalid",
+      "policy": "",
       "stated": "Z1p/siczUlN/N+lDB5Kg6vFRrztGErgLw9H4MfVfZeU=",
       "transport": "gzip"
     },
@@ -470,6 +508,7 @@
       "firstRule": "R13",
       "id": "fasta-infinity-vital-stats",
       "outcome": "invalid",
+      "policy": "",
       "stated": "g5LBQMz3BRzIw9TLrotR3QyX9/h8QGdW4hNKQImXteE=",
       "transport": "plain"
     },
@@ -482,6 +521,7 @@
       "firstRule": null,
       "id": "fasta-lf",
       "outcome": "valid",
+      "policy": "",
       "stated": "Z1p/siczUlN/N+lDB5Kg6vFRrztGErgLw9H4MfVfZeU=",
       "transport": "plain"
     },
@@ -494,6 +534,7 @@
       "firstRule": null,
       "id": "fasta-link-scheme-warning",
       "outcome": "valid",
+      "policy": "",
       "stated": "l1x24EGsOT2ae4fUg6ZP8q17vfMNwkrtEi3dSNDYR4o=",
       "transport": "plain"
     },
@@ -506,6 +547,7 @@
       "firstRule": "R3",
       "id": "fasta-metadata-tampered",
       "outcome": "invalid",
+      "policy": "",
       "stated": "Z1p/siczUlN/N+lDB5Kg6vFRrztGErgLw9H4MfVfZeU=",
       "transport": "plain"
     },
@@ -518,6 +560,7 @@
       "firstRule": "SCHEMA",
       "id": "fasta-missing-checksum",
       "outcome": "invalid",
+      "policy": "",
       "stated": null,
       "transport": "plain"
     },
@@ -530,6 +573,7 @@
       "firstRule": null,
       "id": "fasta-mixed-endings",
       "outcome": "valid",
+      "policy": "",
       "stated": "2sHEEX0vV3Ix1uYu9+WWnf2hs2I407VhvrgTwnoodhE=",
       "transport": "plain"
     },
@@ -542,6 +586,7 @@
       "firstRule": "R13",
       "id": "fasta-nan-vital-stats",
       "outcome": "invalid",
+      "policy": "",
       "stated": "hkgJ7kpF+wmFFDW6hyER2qlDKM7+PkHim+h1EctpvaQ=",
       "transport": "plain"
     },
@@ -554,6 +599,7 @@
       "firstRule": null,
       "id": "fasta-nested-checksum",
       "outcome": "valid",
+      "policy": "",
       "stated": "SXB42Q4f2C7wYTV1zaO2ZWoKo0zeF7W1opdCCTUbbGk=",
       "transport": "plain"
     },
@@ -566,6 +612,7 @@
       "firstRule": null,
       "id": "fasta-no-final-newline",
       "outcome": "valid",
+      "policy": "",
       "stated": "QUWoCcdTp0KT89rxeKwEwLWuGLBFrPN1p7L5C8dAIKE=",
       "transport": "plain"
     },
@@ -578,6 +625,7 @@
       "firstRule": "R6",
       "id": "fasta-non-utf8-header",
       "outcome": "invalid",
+      "policy": "",
       "stated": "vA8hG8/Eh9634Bqa63MXZefcl2gj63SbmcikxPEn71s=",
       "transport": "plain"
     },
@@ -590,6 +638,7 @@
       "firstRule": null,
       "id": "fasta-non-utf8-outside-header",
       "outcome": "valid",
+      "policy": "",
       "stated": "kWY8QbKvAIDfDD74cmMG4nX1Spkhcjc74JRqV8YGgZw=",
       "transport": "plain"
     },
@@ -602,6 +651,7 @@
       "firstRule": "R4",
       "id": "fasta-noncanonical-checksum",
       "outcome": "invalid",
+      "policy": "",
       "stated": "Z1p/siczUlN/N+lDB5Kg6vFRrztGErgLw9H4MfVfZeV=",
       "transport": "plain"
     },
@@ -614,6 +664,7 @@
       "firstRule": "SCHEMA",
       "id": "fasta-only-nested-checksum",
       "outcome": "invalid",
+      "policy": "",
       "stated": null,
       "transport": "plain"
     },
@@ -626,6 +677,7 @@
       "firstRule": "SCHEMA",
       "id": "fasta-quoted-continued-checksum",
       "outcome": "invalid",
+      "policy": "",
       "stated": null,
       "transport": "plain"
     },
@@ -638,6 +690,7 @@
       "firstRule": "R2",
       "id": "fasta-quoted-key",
       "outcome": "invalid",
+      "policy": "",
       "stated": null,
       "transport": "plain"
     },
@@ -650,6 +703,7 @@
       "firstRule": null,
       "id": "fasta-quoted-value",
       "outcome": "valid",
+      "policy": "",
       "stated": "Z1p/siczUlN/N+lDB5Kg6vFRrztGErgLw9H4MfVfZeU=",
       "transport": "plain"
     },
@@ -662,6 +716,7 @@
       "firstRule": null,
       "id": "fasta-raw-record-markers",
       "outcome": "valid",
+      "policy": "",
       "stated": "2ZlK/Lbp9zUVokZdhq8nJ9cy77HP6G0DZzCg1obixWU=",
       "transport": "plain"
     },
@@ -674,6 +729,7 @@
       "firstRule": "R5",
       "id": "fasta-record-marker-on-checksum-line",
       "outcome": "invalid",
+      "policy": "",
       "stated": "Z1p/siczUlN/N+lDB5Kg6vFRrztGErgLw9H4MfVfZeU=",
       "transport": "plain"
     },
@@ -686,6 +742,7 @@
       "firstRule": null,
       "id": "fasta-root-indented",
       "outcome": "valid",
+      "policy": "",
       "stated": "4HLy5K8hhXTWYxboqP4RbHNnqt819Oj0zhBBwgRh6MQ=",
       "transport": "plain"
     },
@@ -698,6 +755,7 @@
       "firstRule": null,
       "id": "fasta-schema-branch-ref",
       "outcome": "unsupported",
+      "policy": "",
       "stated": "lo/uOImIim4UsmlYhpKJdCV83UKDf6y+6RaYf/FxhhM=",
       "transport": "plain"
     },
@@ -710,6 +768,7 @@
       "firstRule": null,
       "id": "fasta-schema-canonical-raw-main",
       "outcome": "valid",
+      "policy": "",
       "stated": "+MUc8GxyLSO99UvY2HDwbfPL9lSCRfKbG0pNq+ghICA=",
       "transport": "plain"
     },
@@ -722,6 +781,7 @@
       "firstRule": null,
       "id": "fasta-schema-canonical-raw-main-version-1",
       "outcome": "valid",
+      "policy": "",
       "stated": "TJ5XF7JXu28nqf/3lR1svPVHRe4d7KRp6VGuosPwKKg=",
       "transport": "plain"
     },
@@ -734,6 +794,7 @@
       "firstRule": null,
       "id": "fasta-schema-canonical-raw-tag",
       "outcome": "valid",
+      "policy": "",
       "stated": "xAOubR+30DK2sznX5SVUyCCabsFyZ0ZNPc5MsRyKr+w=",
       "transport": "plain"
     },
@@ -746,6 +807,7 @@
       "firstRule": null,
       "id": "fasta-schema-other-value",
       "outcome": "valid",
+      "policy": "",
       "stated": "5sepUnB+ml2CBrYvj4B+rh+g5sBmIzM121MO8gIq0lQ=",
       "transport": "plain"
     },
@@ -758,6 +820,7 @@
       "firstRule": "SCHEMA",
       "id": "fasta-schema-other-value-version-1",
       "outcome": "invalid",
+      "policy": "",
       "stated": "GqhanVMqAFWeQxVHY3Qy+8iWxPoSqa2E/Sz/lGgmIQg=",
       "transport": "plain"
     },
@@ -770,6 +833,7 @@
       "firstRule": null,
       "id": "fasta-schema-raw-main",
       "outcome": "valid",
+      "policy": "",
       "stated": "CX4lMG3BrmSzCAmMnTq8+cDtgS22mfV1X7s7fM3QfRE=",
       "transport": "plain"
     },
@@ -782,6 +846,7 @@
       "firstRule": null,
       "id": "fasta-schema-raw-main-version-1-0",
       "outcome": "valid",
+      "policy": "",
       "stated": "3an6Cqo2eomqlt75XIpyWXDtls3GhA8EOpjK97S+ykc=",
       "transport": "plain"
     },
@@ -794,6 +859,7 @@
       "firstRule": null,
       "id": "fasta-schema-raw-main-version-1-integer",
       "outcome": "valid",
+      "policy": "",
       "stated": "uLUfoely+J7DI9Sx/jqgoeC//2laaG/wXEU4bl0mKIE=",
       "transport": "plain"
     },
@@ -806,6 +872,7 @@
       "firstRule": "SCHEMA",
       "id": "fasta-schema-raw-main-version-1-invalid",
       "outcome": "invalid",
+      "policy": "",
       "stated": "xFjQyetc3CRW4ctS+LL+yUEiQBr2bG8jU9+9r5fWk3Y=",
       "transport": "plain"
     },
@@ -818,6 +885,7 @@
       "firstRule": "SCHEMA",
       "id": "fasta-schema-raw-main-version-string-1",
       "outcome": "invalid",
+      "policy": "",
       "stated": "EVHpboxJyYDqnf4o/GGDnUmQvTFklRmqJCtmAjl/DEg=",
       "transport": "plain"
     },
@@ -830,6 +898,7 @@
       "firstRule": "SCHEMA",
       "id": "fasta-schema-raw-main-version-true",
       "outcome": "invalid",
+      "policy": "",
       "stated": "OxC0Wb/7ZtEwft4+EndLE7RVU8YK2jRDa2RK5EcQCW4=",
       "transport": "plain"
     },
@@ -842,6 +911,7 @@
       "firstRule": null,
       "id": "fasta-schema-raw-tag",
       "outcome": "valid",
+      "policy": "",
       "stated": "eoU+wUDnLpcJEB8kNzf1f1V7VeH6QD1NwKlLcrbjYko=",
       "transport": "plain"
     },
@@ -854,6 +924,7 @@
       "firstRule": "SCHEMA",
       "id": "fasta-schema-raw-tag-version-1",
       "outcome": "invalid",
+      "policy": "",
       "stated": "izRBGOjTgkz1UlK3iaWaGdsVbQ3TabyFi6USnFNDXz4=",
       "transport": "plain"
     },
@@ -866,6 +937,7 @@
       "firstRule": null,
       "id": "fasta-schema-unknown-release",
       "outcome": "unsupported",
+      "policy": "",
       "stated": "wWOqInDdWvu9fmroUuqqLHNr1pvGSqxCrb2JpUakWdY=",
       "transport": "plain"
     },
@@ -878,6 +950,7 @@
       "firstRule": null,
       "id": "fasta-schema-v0.3.1",
       "outcome": "valid",
+      "policy": "",
       "stated": "WUBTBtMD+mbiN3dFug/q1ghWAdpVDHgWbastGz/Bt3c=",
       "transport": "plain"
     },
@@ -890,6 +963,7 @@
       "firstRule": "SCHEMA",
       "id": "fasta-schema-v0.3.1-version-2.0",
       "outcome": "invalid",
+      "policy": "",
       "stated": "x+AX7C0eMSsePmzaJMBAoH8a9GIUapVweEXPICs6VSk=",
       "transport": "plain"
     },
@@ -902,6 +976,7 @@
       "firstRule": null,
       "id": "fasta-schema-w3id-trailing-slash",
       "outcome": "valid",
+      "policy": "",
       "stated": "cxB3Bo3ZVl1n4dJISz+3mqGNJsfcxKLm/T2puLZH6Js=",
       "transport": "plain"
     },
@@ -914,6 +989,7 @@
       "firstRule": "R3",
       "id": "fasta-sequence-tampered",
       "outcome": "invalid",
+      "policy": "",
       "stated": "Z1p/siczUlN/N+lDB5Kg6vFRrztGErgLw9H4MfVfZeU=",
       "transport": "plain"
     },
@@ -926,6 +1002,7 @@
       "firstRule": "R3",
       "id": "fasta-sha256",
       "outcome": "invalid",
+      "policy": "",
       "stated": "2f8hYDHpJbjJkv6GrY4cRm1YSIlEE4B6NTJIALx/rp8=",
       "transport": "plain"
     },
@@ -938,6 +1015,7 @@
       "firstRule": null,
       "id": "fasta-space-before-colon",
       "outcome": "valid",
+      "policy": "",
       "stated": "Z1p/siczUlN/N+lDB5Kg6vFRrztGErgLw9H4MfVfZeU=",
       "transport": "plain"
     },
@@ -950,6 +1028,7 @@
       "firstRule": "YAML",
       "id": "fasta-tab-on-checksum-line",
       "outcome": "invalid",
+      "policy": "",
       "stated": null,
       "transport": "plain"
     },
@@ -962,6 +1041,7 @@
       "firstRule": "R12",
       "id": "fasta-tagged-checksum",
       "outcome": "invalid",
+      "policy": "",
       "stated": null,
       "transport": "plain"
     },
@@ -974,6 +1054,7 @@
       "firstRule": "R3",
       "id": "fasta-truncated-sha512",
       "outcome": "invalid",
+      "policy": "",
       "stated": "sZkFu4VcinT6cCs6KkkRTjO//nkqbrpY57wlpjgEuzY=",
       "transport": "plain"
     },
@@ -986,6 +1067,7 @@
       "firstRule": "R8",
       "id": "fasta-two-checksum-lines",
       "outcome": "invalid",
+      "policy": "",
       "stated": null,
       "transport": "plain"
     },
@@ -998,6 +1080,7 @@
       "firstRule": "R6",
       "id": "fasta-u0085-in-header",
       "outcome": "invalid",
+      "policy": "",
       "stated": "elzMyJmZHwZP2jd9HKsSCfot7GLDToeGdPYcXXpqGeA=",
       "transport": "plain"
     },
@@ -1010,6 +1093,7 @@
       "firstRule": "R6",
       "id": "fasta-u2028-in-header",
       "outcome": "invalid",
+      "policy": "",
       "stated": "+fmMbEEv82MxwMyXLd1Vl3fAltHJD3Ey+Zf9Ky6hppQ=",
       "transport": "plain"
     },
@@ -1022,6 +1106,7 @@
       "firstRule": "R6",
       "id": "fasta-u2029-in-header",
       "outcome": "invalid",
+      "policy": "",
       "stated": "vau1EEMtWh9GBuazAgPqJWbUR01ihW+QxhgSTnpA3Yo=",
       "transport": "plain"
     },
@@ -1034,6 +1119,7 @@
       "firstRule": "R15",
       "id": "fasta-unknown-key",
       "outcome": "invalid",
+      "policy": "",
       "stated": "WYeKTLYSkLwy2RTvwEPgGM+Ypx/gmbx9mv/pxyHq4ss=",
       "transport": "plain"
     },
@@ -1046,6 +1132,7 @@
       "firstRule": "R7",
       "id": "fasta-utf8-bom",
       "outcome": "invalid",
+      "policy": "",
       "stated": null,
       "transport": "plain"
     },
@@ -1058,6 +1145,7 @@
       "firstRule": null,
       "id": "fasta-utf8-metadata",
       "outcome": "valid",
+      "policy": "",
       "stated": "wvirOxDYliEq2XlfcmGfANFRZrkv5GNMyNucNCKUAOk=",
       "transport": "plain"
     },
@@ -1070,6 +1158,7 @@
       "firstRule": "R8",
       "id": "fasta-yaml-alias",
       "outcome": "invalid",
+      "policy": "",
       "stated": "R1wK528S4yuaLpUOK9OG2EmPTNfFE40EbAoUjZD+HA0=",
       "transport": "plain"
     },
@@ -1082,6 +1171,7 @@
       "firstRule": "R8",
       "id": "fasta-yaml-anchor",
       "outcome": "invalid",
+      "policy": "",
       "stated": "1dCATB7UBR9ySdPV5qjYIFDYRsNeIn+rsFfrZcfnLOw=",
       "transport": "plain"
     },
@@ -1094,6 +1184,7 @@
       "firstRule": "R12",
       "id": "fasta-yaml-boolean-word",
       "outcome": "invalid",
+      "policy": "",
       "stated": "IG0rD1v5RSW/Xh4aWRmg3moVo4rsFnJUKjtSGmQTIjA=",
       "transport": "plain"
     },
@@ -1106,6 +1197,7 @@
       "firstRule": null,
       "id": "fasta-yaml-indicators-in-strings",
       "outcome": "valid",
+      "policy": "",
       "stated": "1LVhbQjrhtpZDYaw/8aO9HxWKXuUyrJUIWl51JXT+1U=",
       "transport": "plain"
     },
@@ -1118,6 +1210,7 @@
       "firstRule": "R12",
       "id": "fasta-yaml-leading-zero",
       "outcome": "invalid",
+      "policy": "",
       "stated": "Alf+Ig5RCf22peNeEUo82lAJUgucOy/TtNhvt/G+J9o=",
       "transport": "plain"
     },
@@ -1130,6 +1223,7 @@
       "firstRule": "R8",
       "id": "fasta-yaml-merge-key",
       "outcome": "invalid",
+      "policy": "",
       "stated": "wv0UuYWLIPp8wGjxx94MYWznMCE7qRDazr91IecgR4o=",
       "transport": "plain"
     },
@@ -1142,6 +1236,7 @@
       "firstRule": null,
       "id": "fasta-yaml-portable-types",
       "outcome": "valid",
+      "policy": "",
       "stated": "6Wo3VOQd8/9seVnt+1OuehKyjcBnaf+dFFsGDcl0nSs=",
       "transport": "plain"
     },
@@ -1154,6 +1249,7 @@
       "firstRule": "R12",
       "id": "fasta-yaml-sexagesimal",
       "outcome": "invalid",
+      "policy": "",
       "stated": "jDiBsaGbVUDzZ5W2rUvKxmfHMr8FUcu4+ORv9Qpjs4o=",
       "transport": "plain"
     },
@@ -1166,6 +1262,7 @@
       "firstRule": "R12",
       "id": "fasta-yaml-tag",
       "outcome": "invalid",
+      "policy": "",
       "stated": "3BatmM4hPPYBfHDJU0bwac6kT0Syro0BKlOeofCfInk=",
       "transport": "plain"
     },
@@ -1178,7 +1275,970 @@
       "firstRule": "R12",
       "id": "fasta-yaml-underscore",
       "outcome": "invalid",
+      "policy": "",
       "stated": "N7An8Dp/wiNv122SYkh0kFE9LLOjA5K6XCR0nIq0Fhg=",
+      "transport": "plain"
+    },
+    {
+      "computed": "ynxtoQ1ovCpjem4d+AW8VtcD8YWWMH/0oujBawzAtlI=",
+      "container": "fhgff3",
+      "expected": "invalid",
+      "file": "package:references/canonical-counterparts/invalid/fhgff3-annotates-fhp-canonical-parent.fhgff3.gff3",
+      "fileSha256": "686f7f4b65e3a2c53c7cccf20135f06c24244c960fa42e2236a69cbae5126191",
+      "firstRule": "G2",
+      "id": "fhgff3-annotates-fhp",
+      "outcome": "invalid",
+      "policy": "D9-counterpart=fhgff3-annotates-fhp-canonical-parent",
+      "stated": "ynxtoQ1ovCpjem4d+AW8VtcD8YWWMH/0oujBawzAtlI=",
+      "transport": "plain"
+    },
+    {
+      "computed": "EUNVNynadF9SZugxxVE5qDnF8r8fc+uyfylccG2UeRQ=",
+      "container": "fhgff3",
+      "expected": "invalid",
+      "file": "valid/fhgff3-bgzf.fhgff3.gff3.gz",
+      "fileSha256": "2caa33ad3991399659ab14a0cfc6e58ba73c6e25d354940e0cbc378b2098ca23",
+      "firstRule": "R4",
+      "id": "fhgff3-bgzf",
+      "outcome": "invalid",
+      "policy": "D9-R4; independently passed canonical counterpart=fhgff3-bgzf-canonical-parent",
+      "stated": "EUNVNynadF9SZugxxVE5qDnF8r8fc+uyfylccG2UeRQ=",
+      "transport": "bgzf"
+    },
+    {
+      "computed": "hRwS7IGOdgKUar114haeNjHVEHFDgEzX+2EIjXTq5N4=",
+      "container": "fhgff3",
+      "expected": "invalid",
+      "file": "valid/fhgff3-both-links.fhgff3.gff3",
+      "fileSha256": "ed49e9830867e2765ea4136d5a0426dbd796f342714807a40f5aa661c4b1ab34",
+      "firstRule": "R4",
+      "id": "fhgff3-both-links",
+      "outcome": "invalid",
+      "policy": "D9-R4; independently passed canonical counterpart=fhgff3-both-links-canonical-parent",
+      "stated": "hRwS7IGOdgKUar114haeNjHVEHFDgEzX+2EIjXTq5N4=",
+      "transport": "plain"
+    },
+    {
+      "computed": "LrjUSzXWiq8RGhdN175fMb6sP97wK92Z+Z+FC/28SH4=",
+      "container": "fhgff3",
+      "expected": "invalid",
+      "file": "valid/fhgff3-busco-lineage-dotted.fhgff3.gff3",
+      "fileSha256": "c974a33fc871b98eaed97ba3633626c3fd6d3bbcdbec918644adce874d264885",
+      "firstRule": "R4",
+      "id": "fhgff3-busco-lineage-dotted",
+      "outcome": "invalid",
+      "policy": "D9-R4; independently passed canonical counterpart=fhgff3-busco-lineage-dotted-canonical-parent",
+      "stated": "LrjUSzXWiq8RGhdN175fMb6sP97wK92Z+Z+FC/28SH4=",
+      "transport": "plain"
+    },
+    {
+      "computed": "u12yHIT0gG5rG/WgxjPFAXppTGVePa26uZR7fO8p9Nw=",
+      "container": "fhgff3",
+      "expected": "invalid",
+      "file": "package:references/canonical-counterparts/invalid/fhgff3-busco-lineage-trailing-dot-canonical-parent.fhgff3.gff3",
+      "fileSha256": "9c3d30ea8c269109d215f63d30016a046d7b16e3f3bd360f39036b62186090b2",
+      "firstRule": "G2",
+      "id": "fhgff3-busco-lineage-trailing-dot",
+      "outcome": "invalid",
+      "policy": "D9-counterpart=fhgff3-busco-lineage-trailing-dot-canonical-parent",
+      "stated": "u12yHIT0gG5rG/WgxjPFAXppTGVePa26uZR7fO8p9Nw=",
+      "transport": "plain"
+    },
+    {
+      "computed": "7Ad5ULOwjSwoo/XeNb6/4jF7gUVsQ9FGBgcJGLJQGgQ=",
+      "container": "fhgff3",
+      "expected": "invalid",
+      "file": "package:references/canonical-counterparts/invalid/fhgff3-cites-fhr-schema-canonical-parent.fhgff3.gff3",
+      "fileSha256": "21604aca9a46f7961482a35ad71231b1bc6569c2e390a573c01fc4c992972499",
+      "firstRule": "SCHEMA",
+      "id": "fhgff3-cites-fhr-schema",
+      "outcome": "invalid",
+      "policy": "D9-counterpart=fhgff3-cites-fhr-schema-canonical-parent",
+      "stated": "7Ad5ULOwjSwoo/XeNb6/4jF7gUVsQ9FGBgcJGLJQGgQ=",
+      "transport": "plain"
+    },
+    {
+      "computed": null,
+      "container": "fhgff3",
+      "expected": "invalid",
+      "file": "package:references/canonical-counterparts/invalid/fhgff3-concatenated-canonical-parent.fhgff3.gff3",
+      "fileSha256": "5c969d7e71838eebe9ff428b45badde4bcab5d82217a20f75bd817fd2aa3f44c",
+      "firstRule": "R10",
+      "id": "fhgff3-concatenated",
+      "outcome": "invalid",
+      "policy": "D9-counterpart=fhgff3-concatenated-canonical-parent",
+      "stated": null,
+      "transport": "plain"
+    },
+    {
+      "computed": "fZYxQtxOb8F/zOzD7DYOWE/76FypNufTCRyp9Ju2eUk=",
+      "container": "fhgff3",
+      "expected": "invalid",
+      "file": "valid/fhgff3-crlf.fhgff3.gff3",
+      "fileSha256": "574f1d25367b100a416461c195aee441a62462e044bae4dd4e9de586c850354a",
+      "firstRule": "R4",
+      "id": "fhgff3-crlf",
+      "outcome": "invalid",
+      "policy": "D9-R4; independently passed canonical counterpart=fhgff3-crlf-canonical-parent",
+      "stated": "fZYxQtxOb8F/zOzD7DYOWE/76FypNufTCRyp9Ju2eUk=",
+      "transport": "plain"
+    },
+    {
+      "computed": "jn7guoHrU8ax9NnX1GTKqHKQgCuSZH0Kb/jTpgAFOEo=",
+      "container": "fhgff3",
+      "expected": "invalid",
+      "file": "valid/fhgff3-directives-after-header.fhgff3.gff3",
+      "fileSha256": "a9c1f0a734c9cd376906973f3bfef487d98338601d16dcf064a064ce3dd35373",
+      "firstRule": "R4",
+      "id": "fhgff3-directives-after-header",
+      "outcome": "invalid",
+      "policy": "D9-R4; independently passed canonical counterpart=fhgff3-directives-after-header-canonical-parent",
+      "stated": "jn7guoHrU8ax9NnX1GTKqHKQgCuSZH0Kb/jTpgAFOEo=",
+      "transport": "plain"
+    },
+    {
+      "computed": "lQmsVoa3t+LaGtXmHN7AvKvp1D7BD1cpkYFuDBjzK90=",
+      "container": "fhgff3",
+      "expected": "invalid",
+      "file": "valid/fhgff3-directives-interleaved.fhgff3.gff3",
+      "fileSha256": "596246a5b703e64a8741a54dde4bf461ba24c72d30d942f9cc660c71a28852be",
+      "firstRule": "R4",
+      "id": "fhgff3-directives-interleaved",
+      "outcome": "invalid",
+      "policy": "D9-R4; independently passed canonical counterpart=fhgff3-directives-interleaved-canonical-parent",
+      "stated": "lQmsVoa3t+LaGtXmHN7AvKvp1D7BD1cpkYFuDBjzK90=",
+      "transport": "plain"
+    },
+    {
+      "computed": "ETqM44J8vEqJxLdxvE29CyQnQsT27b/wF4GVUtFiiJw=",
+      "container": "fhgff3",
+      "expected": "invalid",
+      "file": "valid/fhgff3-embedded-fasta.fhgff3.gff3",
+      "fileSha256": "e8f4ecae009eb234cbfd934bda9adbf7cead54ba032a5acfdc199037845980be",
+      "firstRule": "R4",
+      "id": "fhgff3-embedded-fasta",
+      "outcome": "invalid",
+      "policy": "D9-R4; independently passed canonical counterpart=fhgff3-embedded-fasta-canonical-parent",
+      "stated": "ETqM44J8vEqJxLdxvE29CyQnQsT27b/wF4GVUtFiiJw=",
+      "transport": "plain"
+    },
+    {
+      "computed": "z+xHAzS6jl4kC654SHZar5+oKs2xA++L1xrTPoJ3ECQ=",
+      "container": "fhgff3",
+      "expected": "invalid",
+      "file": "valid/fhgff3-extension-fields.fhgff3.gff3",
+      "fileSha256": "c0ad11a7c7affde537116ff24deb22b02d888fc478947c72ae14daab23bfa673",
+      "firstRule": "R4",
+      "id": "fhgff3-extension-fields",
+      "outcome": "invalid",
+      "policy": "D9-R4; independently passed canonical counterpart=fhgff3-extension-fields-canonical-parent",
+      "stated": "z+xHAzS6jl4kC654SHZar5+oKs2xA++L1xrTPoJ3ECQ=",
+      "transport": "plain"
+    },
+    {
+      "computed": "AO9UFki89QrU1gbYz1v3Wo6pjcTUVYrJJhPsdbO377c=",
+      "container": "fhgff3",
+      "expected": "invalid",
+      "file": "package:references/canonical-counterparts/invalid/fhgff3-extension-nested-canonical-parent.fhgff3.gff3",
+      "fileSha256": "4ee20b130cf3c7d90a7500491add701a37aaf682390974e2e3c6e58aea33911c",
+      "firstRule": "G2",
+      "id": "fhgff3-extension-nested",
+      "outcome": "invalid",
+      "policy": "D9-counterpart=fhgff3-extension-nested-canonical-parent",
+      "stated": "AO9UFki89QrU1gbYz1v3Wo6pjcTUVYrJJhPsdbO377c=",
+      "transport": "plain"
+    },
+    {
+      "computed": "FLfs5rI6ymDV0m/8e4WekHA4n998ixBXqxnnKo/sJmw=",
+      "container": "fhgff3",
+      "expected": "invalid",
+      "file": "package:references/canonical-counterparts/invalid/fhgff3-extension-older-release-canonical-parent.fhgff3.gff3",
+      "fileSha256": "3caad140aad762870ce7ff6fdfef01f8cc49737e5656fec39e072a90db4672fc",
+      "firstRule": "R15",
+      "id": "fhgff3-extension-older-release",
+      "outcome": "invalid",
+      "policy": "D9-counterpart=fhgff3-extension-older-release-canonical-parent",
+      "stated": "FLfs5rI6ymDV0m/8e4WekHA4n998ixBXqxnnKo/sJmw=",
+      "transport": "plain"
+    },
+    {
+      "computed": "v7u8kdGfOh4zeXJ78L9XqoTDrpnhMOD2K/atxim0S5o=",
+      "container": "fhgff3",
+      "expected": "invalid",
+      "file": "package:references/canonical-counterparts/invalid/fhgff3-extension-older-version-canonical-parent.fhgff3.gff3",
+      "fileSha256": "fe5da869c9ed3c2c1f4e7ac80867622e4ae9b85b4bbef533024ac4c8691cd839",
+      "firstRule": "G2",
+      "id": "fhgff3-extension-older-version",
+      "outcome": "invalid",
+      "policy": "D9-counterpart=fhgff3-extension-older-version-canonical-parent",
+      "stated": "v7u8kdGfOh4zeXJ78L9XqoTDrpnhMOD2K/atxim0S5o=",
+      "transport": "plain"
+    },
+    {
+      "computed": "PYAjj9yJjfPj8pq98HYkLiaw/ddqfObp5NajSRORJzE=",
+      "container": "fhgff3",
+      "expected": "invalid",
+      "file": "package:references/canonical-counterparts/invalid/fhgff3-fasta-tampered-canonical-parent.fhgff3.gff3",
+      "fileSha256": "bbb0583ff721965a349d689f02545e1c09d6ca119ee9e6ffe85d0b19f65677c9",
+      "firstRule": "R3",
+      "id": "fhgff3-fasta-tampered",
+      "outcome": "invalid",
+      "policy": "D9-counterpart=fhgff3-fasta-tampered-canonical-parent",
+      "stated": "dRjQ6GsT+XJ3rf07uRCjglY8fR33Gvx4iV73iorWnyo=",
+      "transport": "plain"
+    },
+    {
+      "computed": "Ej0YGIl7IUL5E/JI14G6t02QgR4U39vYh61d6Cynmcs=",
+      "container": "fhgff3",
+      "expected": "invalid",
+      "file": "package:references/canonical-counterparts/invalid/fhgff3-fhr-only-key-canonical-parent.fhgff3.gff3",
+      "fileSha256": "47c291b8dd777b0b47b3f3b653f0a11b6a2979c7f740d1c45fae84c8cd442376",
+      "firstRule": "G2",
+      "id": "fhgff3-fhr-only-key",
+      "outcome": "invalid",
+      "policy": "D9-counterpart=fhgff3-fhr-only-key-canonical-parent",
+      "stated": "Ej0YGIl7IUL5E/JI14G6t02QgR4U39vYh61d6Cynmcs=",
+      "transport": "plain"
+    },
+    {
+      "computed": "EUNVNynadF9SZugxxVE5qDnF8r8fc+uyfylccG2UeRQ=",
+      "container": "fhgff3",
+      "expected": "invalid",
+      "file": "valid/fhgff3-gzip.fhgff3.gff3.gz",
+      "fileSha256": "cb53e6f9cd8f1509f34fd36b2fa824930a1d0fc8926b5c7737aec2609d89caa9",
+      "firstRule": "R4",
+      "id": "fhgff3-gzip",
+      "outcome": "invalid",
+      "policy": "D9-R4; independently passed canonical counterpart=fhgff3-gzip-canonical-parent",
+      "stated": "EUNVNynadF9SZugxxVE5qDnF8r8fc+uyfylccG2UeRQ=",
+      "transport": "gzip"
+    },
+    {
+      "computed": "1KAWMiMUhJvWNEKXCz7yLihsblfHJRyPWD5llVFTqLE=",
+      "container": "fhgff3",
+      "expected": "invalid",
+      "file": "invalid/fhgff3-half-reference.fhgff3.gff3",
+      "fileSha256": "1ac43b84dd4768a95ac20927084ca1ab382c14307d16b664d4fe7921c91cc97c",
+      "firstRule": "G2",
+      "id": "fhgff3-half-reference",
+      "outcome": "invalid",
+      "policy": "",
+      "stated": "1KAWMiMUhJvWNEKXCz7yLihsblfHJRyPWD5llVFTqLE=",
+      "transport": "plain"
+    },
+    {
+      "computed": null,
+      "container": "fhgff3",
+      "expected": "invalid",
+      "file": "package:references/canonical-counterparts/invalid/fhgff3-header-after-fasta-canonical-parent.fhgff3.gff3",
+      "fileSha256": "83bd4cc61db8cd16ce801876a4391efe59f7ace080f4bc640190332f3610ce05",
+      "firstRule": "R10",
+      "id": "fhgff3-header-after-fasta",
+      "outcome": "invalid",
+      "policy": "D9-counterpart=fhgff3-header-after-fasta-canonical-parent",
+      "stated": null,
+      "transport": "plain"
+    },
+    {
+      "computed": null,
+      "container": "fhgff3",
+      "expected": "invalid",
+      "file": "package:references/canonical-counterparts/invalid/fhgff3-header-after-feature-canonical-parent.fhgff3.gff3",
+      "fileSha256": "d414c6182cbbe961984cab09bfb23f5e9587ae6dfedbcfff060d958ee017f693",
+      "firstRule": "R10",
+      "id": "fhgff3-header-after-feature",
+      "outcome": "invalid",
+      "policy": "D9-counterpart=fhgff3-header-after-feature-canonical-parent",
+      "stated": null,
+      "transport": "plain"
+    },
+    {
+      "computed": null,
+      "container": "fhgff3",
+      "expected": "invalid",
+      "file": "package:references/canonical-counterparts/invalid/fhgff3-header-before-version-canonical-parent.fhgff3.gff3",
+      "fileSha256": "b9e2d4a24a7f5ea115e239d12e4b3cd9c9d33d062cba930fd703fc4e0a605e76",
+      "firstRule": "G1",
+      "id": "fhgff3-header-before-version",
+      "outcome": "invalid",
+      "policy": "D9-counterpart=fhgff3-header-before-version-canonical-parent",
+      "stated": null,
+      "transport": "plain"
+    },
+    {
+      "computed": "AkD3S0MaDJfO0fK4A4PhB6EDCTsWwi7JK16E9eyza2w=",
+      "container": "fhgff3",
+      "expected": "invalid",
+      "file": "valid/fhgff3-header-only.fhgff3.gff3",
+      "fileSha256": "29f482706176d077b231b059cc67fc43527734fad49604ba0d5bac2396d65824",
+      "firstRule": "R4",
+      "id": "fhgff3-header-only",
+      "outcome": "invalid",
+      "policy": "D9-R4; independently passed canonical counterpart=fhgff3-header-only-canonical-parent",
+      "stated": "AkD3S0MaDJfO0fK4A4PhB6EDCTsWwi7JK16E9eyza2w=",
+      "transport": "plain"
+    },
+    {
+      "computed": "EUNVNynadF9SZugxxVE5qDnF8r8fc+uyfylccG2UeRQ=",
+      "container": "fhgff3",
+      "expected": "invalid",
+      "file": "valid/fhgff3-minimal-checksum-link.fhgff3.gff3",
+      "fileSha256": "9356c6d88ce3ee37956efb5ee73099b1263c57f1fd2d1ad97699e914c8905568",
+      "firstRule": "R4",
+      "id": "fhgff3-minimal-checksum-link",
+      "outcome": "invalid",
+      "policy": "D9-R4; independently passed canonical counterpart=fhgff3-minimal-checksum-link-canonical-parent",
+      "stated": "EUNVNynadF9SZugxxVE5qDnF8r8fc+uyfylccG2UeRQ=",
+      "transport": "plain"
+    },
+    {
+      "computed": "QRuPEpmwTfsplNQio/NDAEp9aXXob7K47Wk6ynDd7Ww=",
+      "container": "fhgff3",
+      "expected": "valid",
+      "file": "valid/fhgff3-minimal-reference-link.fhgff3.gff3",
+      "fileSha256": "aaf1b21630708a04b5c091a267fbdfde881b80b8ec5d8f79350fcea917ec5344",
+      "firstRule": null,
+      "id": "fhgff3-minimal-reference-link",
+      "outcome": "valid",
+      "policy": "",
+      "stated": "QRuPEpmwTfsplNQio/NDAEp9aXXob7K47Wk6ynDd7Ww=",
+      "transport": "plain"
+    },
+    {
+      "computed": "T1C1rV3KPPpv3zaHaXrHkyWC2pGVtHkCLgi711a+qoc=",
+      "container": "fhgff3",
+      "expected": "invalid",
+      "file": "valid/fhgff3-nested-parent-checksum.fhgff3.gff3",
+      "fileSha256": "4e5266f55e827fe7f84dc5f8ff13cf052f72f8c83e6532be920bad87db639cfa",
+      "firstRule": "R4",
+      "id": "fhgff3-nested-parent-checksum",
+      "outcome": "invalid",
+      "policy": "D9-R4; independently passed canonical counterpart=fhgff3-nested-parent-checksum-canonical-parent",
+      "stated": "T1C1rV3KPPpv3zaHaXrHkyWC2pGVtHkCLgi711a+qoc=",
+      "transport": "plain"
+    },
+    {
+      "computed": "t1jKrhKpsf6Xf9PuyF/w7yxgSwKdU+87btPoA5/J0uc=",
+      "container": "fhgff3",
+      "expected": "invalid",
+      "file": "invalid/fhgff3-no-genome-link.fhgff3.gff3",
+      "fileSha256": "c1216a419d483e9561e1cb2abdaa466c50f82307d2b21d5728f151ee0f89c066",
+      "firstRule": "G2",
+      "id": "fhgff3-no-genome-link",
+      "outcome": "invalid",
+      "policy": "",
+      "stated": "t1jKrhKpsf6Xf9PuyF/w7yxgSwKdU+87btPoA5/J0uc=",
+      "transport": "plain"
+    },
+    {
+      "computed": "gGlU8Loh35l1DIFA9U6Qi/nszM2CRfw/FKoqXBgGDHE=",
+      "container": "fhgff3",
+      "expected": "invalid",
+      "file": "valid/fhgff3-schema-canonical-raw-main.fhgff3.gff3",
+      "fileSha256": "0ab2677810d3fdaf7d4f8738c2b2a0abf102198d1021177d720a355e56fc43f2",
+      "firstRule": "R4",
+      "id": "fhgff3-schema-canonical-raw-main",
+      "outcome": "invalid",
+      "policy": "D9-R4; independently passed canonical counterpart=fhgff3-schema-canonical-raw-main-canonical-parent",
+      "stated": "gGlU8Loh35l1DIFA9U6Qi/nszM2CRfw/FKoqXBgGDHE=",
+      "transport": "plain"
+    },
+    {
+      "computed": "ubDdlbWYhSfh/7ofmosNnc+pdsDBPFA/0bYblwZupvA=",
+      "container": "fhgff3",
+      "expected": "invalid",
+      "file": "valid/fhgff3-schema-raw-main.fhgff3.gff3",
+      "fileSha256": "6a9683050a30626a7483695207b478c812bc428e08b285d0b8d59f0a2bb1eb3f",
+      "firstRule": "R4",
+      "id": "fhgff3-schema-raw-main",
+      "outcome": "invalid",
+      "policy": "D9-R4; independently passed canonical counterpart=fhgff3-schema-raw-main-canonical-parent",
+      "stated": "ubDdlbWYhSfh/7ofmosNnc+pdsDBPFA/0bYblwZupvA=",
+      "transport": "plain"
+    },
+    {
+      "computed": "cV2Bd75nMBpgMeQG9IRmtY4mOaDnlebk8XJTknJ2KxY=",
+      "container": "fhgff3",
+      "expected": "invalid",
+      "file": "package:references/canonical-counterparts/invalid/fhgff3-schema-unknown-release-canonical-parent.fhgff3.gff3",
+      "fileSha256": "acfdaea2e7f97c6df22fcff3feba8e2b9bc14c993a8a7cde4154c29a562b5cac",
+      "firstRule": null,
+      "id": "fhgff3-schema-unknown-release",
+      "outcome": "unsupported",
+      "policy": "D9-counterpart=fhgff3-schema-unknown-release-canonical-parent",
+      "stated": "cV2Bd75nMBpgMeQG9IRmtY4mOaDnlebk8XJTknJ2KxY=",
+      "transport": "plain"
+    },
+    {
+      "computed": "y3135nAVbCiWXWafTPLGjJc2qZO4e0/+mBw/Zn9PAtg=",
+      "container": "fhgff3",
+      "expected": "invalid",
+      "file": "valid/fhgff3-triple-hash-before-features.fhgff3.gff3",
+      "fileSha256": "e487dacbf9c9ba7050d59769f54a3a875e36923f34a60ac340dabc26f6f715ab",
+      "firstRule": "R4",
+      "id": "fhgff3-triple-hash-before-features",
+      "outcome": "invalid",
+      "policy": "D9-R4; independently passed canonical counterpart=fhgff3-triple-hash-before-features-canonical-parent",
+      "stated": "y3135nAVbCiWXWafTPLGjJc2qZO4e0/+mBw/Zn9PAtg=",
+      "transport": "plain"
+    },
+    {
+      "computed": "q4dBZP+YJFIdBIQv11UySFB/1xRIiM366BRERjwc0JY=",
+      "container": "fhgff3",
+      "expected": "invalid",
+      "file": "package:references/canonical-counterparts/invalid/fhgff3-two-annotates-canonical-parent.fhgff3.gff3",
+      "fileSha256": "0fc1a54cfeae39d783ad27f72dba1b852334bd828b36f6933c0f5c2607306467",
+      "firstRule": "G2",
+      "id": "fhgff3-two-annotates",
+      "outcome": "invalid",
+      "policy": "D9-counterpart=fhgff3-two-annotates-canonical-parent",
+      "stated": "q4dBZP+YJFIdBIQv11UySFB/1xRIiM366BRERjwc0JY=",
+      "transport": "plain"
+    },
+    {
+      "computed": null,
+      "container": "fhgff3",
+      "expected": "invalid",
+      "file": "package:references/canonical-counterparts/invalid/fhgff3-two-checksum-lines-canonical-parent.fhgff3.gff3",
+      "fileSha256": "5f4ba0fe08cb99a1347ce59ef18d64c65746fd044d66dc2028b8f6f89225d27b",
+      "firstRule": "R8",
+      "id": "fhgff3-two-checksum-lines",
+      "outcome": "invalid",
+      "policy": "D9-counterpart=fhgff3-two-checksum-lines-canonical-parent",
+      "stated": null,
+      "transport": "plain"
+    },
+    {
+      "computed": null,
+      "container": "fhgff3",
+      "expected": "invalid",
+      "file": "package:references/canonical-counterparts/invalid/fhgff3-version-3-1-canonical-parent.fhgff3.gff3",
+      "fileSha256": "136948593f8426cc87f8ae817137d3da4e4d5289f98e12d4e408e7c18e962765",
+      "firstRule": "G1",
+      "id": "fhgff3-version-3-1",
+      "outcome": "invalid",
+      "policy": "D9-counterpart=fhgff3-version-3-1-canonical-parent",
+      "stated": null,
+      "transport": "plain"
+    },
+    {
+      "computed": "quXvIKm2ZDCWtCF4DC9TiG5a/+Z/svA+xjY/fq+4l0Q=",
+      "container": "fhgff3",
+      "expected": "invalid",
+      "file": "valid/fhgff3-version-3-1-26.fhgff3.gff3",
+      "fileSha256": "68df80a9aa1c5181d76fb1fae17e70dddf2a0cd9ed3efcdbccd710c08372b22b",
+      "firstRule": "R4",
+      "id": "fhgff3-version-3-1-26",
+      "outcome": "invalid",
+      "policy": "D9-R4; independently passed canonical counterpart=fhgff3-version-3-1-26-canonical-parent",
+      "stated": "quXvIKm2ZDCWtCF4DC9TiG5a/+Z/svA+xjY/fq+4l0Q=",
+      "transport": "plain"
+    },
+    {
+      "computed": "AZKTL2vPK6JZRJN5EmCOVWGaaZrnC+w/m2SVWtXz2WQ=",
+      "container": "fhgff3",
+      "expected": "invalid",
+      "file": "valid/fhgff3-version-3-trailing-whitespace.fhgff3.gff3",
+      "fileSha256": "d0e2a4c01a3e152d23fdae8d2aa45e15f45f4ad39716a7e059df080c41b6be2f",
+      "firstRule": "R4",
+      "id": "fhgff3-version-3-trailing-whitespace",
+      "outcome": "invalid",
+      "policy": "D9-R4; independently passed canonical counterpart=fhgff3-version-3-trailing-whitespace-canonical-parent",
+      "stated": "AZKTL2vPK6JZRJN5EmCOVWGaaZrnC+w/m2SVWtXz2WQ=",
+      "transport": "plain"
+    },
+    {
+      "computed": null,
+      "container": "fhgff3",
+      "expected": "invalid",
+      "file": "package:references/canonical-counterparts/invalid/fhgff3-version-30-canonical-parent.fhgff3.gff3",
+      "fileSha256": "fc383a8e361ddcfc80265a03f8bd6bf18333c1b8f66355a503f6690a1526c63c",
+      "firstRule": "G1",
+      "id": "fhgff3-version-30",
+      "outcome": "invalid",
+      "policy": "D9-counterpart=fhgff3-version-30-canonical-parent",
+      "stated": null,
+      "transport": "plain"
+    },
+    {
+      "computed": null,
+      "container": "fhgff3",
+      "expected": "invalid",
+      "file": "package:references/canonical-counterparts/invalid/fhgff3-version-3x-canonical-parent.fhgff3.gff3",
+      "fileSha256": "49448135a2ded11c1f1d2f88399a4d5fe85935dae747adbea906df7fc394d30f",
+      "firstRule": "G1",
+      "id": "fhgff3-version-3x",
+      "outcome": "invalid",
+      "policy": "D9-counterpart=fhgff3-version-3x-canonical-parent",
+      "stated": null,
+      "transport": "plain"
+    },
+    {
+      "computed": "n35sS+hcfZDQ7HOg1UhFktleFPIqv0MGdY2s/b2e8K0=",
+      "container": "fhp-fasta",
+      "expected": "invalid",
+      "file": "valid/fhp-fasta-bgzf.fhp.fasta.gz",
+      "fileSha256": "7de75080eb822823dff0a7d8fd41899b84ee0888e634cb37ff486bcd09cef644",
+      "firstRule": "R4",
+      "id": "fhp-fasta-bgzf",
+      "outcome": "invalid",
+      "policy": "D9-R4; independently passed canonical counterpart=fhp-fasta-bgzf-canonical-parent",
+      "stated": "n35sS+hcfZDQ7HOg1UhFktleFPIqv0MGdY2s/b2e8K0=",
+      "transport": "bgzf"
+    },
+    {
+      "computed": "wVckjyO2MygTdILNVtSbTORFkw3zWSX5xaOG903164I=",
+      "container": "fhp-fasta",
+      "expected": "invalid",
+      "file": "valid/fhp-fasta-busco-lineage-dotted.fhp.fasta",
+      "fileSha256": "c913b45d088acbfbe02a3b8393432e0f83d032b88c540a82ed12d7011bcf26ec",
+      "firstRule": "R4",
+      "id": "fhp-fasta-busco-lineage-dotted",
+      "outcome": "invalid",
+      "policy": "D9-R4; independently passed canonical counterpart=fhp-fasta-busco-lineage-dotted-canonical-parent",
+      "stated": "wVckjyO2MygTdILNVtSbTORFkw3zWSX5xaOG903164I=",
+      "transport": "plain"
+    },
+    {
+      "computed": "iK3heDxSZ4RvTgy02fboxZX7rMfpuYfHny0aYSytHRk=",
+      "container": "fhp-fasta",
+      "expected": "invalid",
+      "file": "package:references/canonical-counterparts/invalid/fhp-fasta-busco-lineage-leading-dot-canonical-parent.fhp.fasta",
+      "fileSha256": "453edf6da7533d85b5f602afdca915239099cf81bb944c3e3c9451b8e2530f20",
+      "firstRule": "P1",
+      "id": "fhp-fasta-busco-lineage-leading-dot",
+      "outcome": "invalid",
+      "policy": "D9-counterpart=fhp-fasta-busco-lineage-leading-dot-canonical-parent",
+      "stated": "iK3heDxSZ4RvTgy02fboxZX7rMfpuYfHny0aYSytHRk=",
+      "transport": "plain"
+    },
+    {
+      "computed": "24Ig4Kj/EDeXbdDdswYSSSxiDsEZ/VBSkX/viIW0NX0=",
+      "container": "fhp-fasta",
+      "expected": "invalid",
+      "file": "package:references/canonical-counterparts/invalid/fhp-fasta-busco-lineage-letter-component-canonical-parent.fhp.fasta",
+      "fileSha256": "bb46f56d71f660c3b7cbad8c0f946ca798236b7903d8af671f6455b6450394ae",
+      "firstRule": "P1",
+      "id": "fhp-fasta-busco-lineage-letter-component",
+      "outcome": "invalid",
+      "policy": "D9-counterpart=fhp-fasta-busco-lineage-letter-component-canonical-parent",
+      "stated": "24Ig4Kj/EDeXbdDdswYSSSxiDsEZ/VBSkX/viIW0NX0=",
+      "transport": "plain"
+    },
+    {
+      "computed": "Zmtc81tfTMeQHJQR4FwZa9yD1dYilpc5d2hBOsoWRkM=",
+      "container": "fhp-fasta",
+      "expected": "invalid",
+      "file": "package:references/canonical-counterparts/invalid/fhp-fasta-busco-lineage-trailing-dot-canonical-parent.fhp.fasta",
+      "fileSha256": "dd95fc41fd4e4cdae7ef5c2efc02ab2b6e2532be3e825b1e77f572ff69ee5f27",
+      "firstRule": "P1",
+      "id": "fhp-fasta-busco-lineage-trailing-dot",
+      "outcome": "invalid",
+      "policy": "D9-counterpart=fhp-fasta-busco-lineage-trailing-dot-canonical-parent",
+      "stated": "Zmtc81tfTMeQHJQR4FwZa9yD1dYilpc5d2hBOsoWRkM=",
+      "transport": "plain"
+    },
+    {
+      "computed": "k3gY0mzo/30qQeQQwjxvGGQDFt3r80cjgjbKsHhx6/I=",
+      "container": "fhp-fasta",
+      "expected": "invalid",
+      "file": "package:references/canonical-counterparts/invalid/fhp-fasta-busco-lineage-uppercase-canonical-parent.fhp.fasta",
+      "fileSha256": "c5c784e5bf26675ac16eb77004e2eed94fde9f5adfd51c432ae1cdd764a03b48",
+      "firstRule": "P1",
+      "id": "fhp-fasta-busco-lineage-uppercase",
+      "outcome": "invalid",
+      "policy": "D9-counterpart=fhp-fasta-busco-lineage-uppercase-canonical-parent",
+      "stated": "k3gY0mzo/30qQeQQwjxvGGQDFt3r80cjgjbKsHhx6/I=",
+      "transport": "plain"
+    },
+    {
+      "computed": "2u351axDPTpCSIgE8hPN/iFFPwSMxyhyqo1xTvmFSA4=",
+      "container": "fhp-fasta",
+      "expected": "invalid",
+      "file": "package:references/canonical-counterparts/invalid/fhp-fasta-busco-no-lineage-version-canonical-parent.fhp.fasta",
+      "fileSha256": "c8d4b1d2f23f913449706cb19508f27fa19fdc07eabecb8c62d3601c13a2a457",
+      "firstRule": "P1",
+      "id": "fhp-fasta-busco-no-lineage-version",
+      "outcome": "invalid",
+      "policy": "D9-counterpart=fhp-fasta-busco-no-lineage-version-canonical-parent",
+      "stated": "2u351axDPTpCSIgE8hPN/iFFPwSMxyhyqo1xTvmFSA4=",
+      "transport": "plain"
+    },
+    {
+      "computed": "u0GHCw4XZcLUn4PnCwQ35mo9x8ZH39L7VZDU4n4Nesk=",
+      "container": "fhp-fasta",
+      "expected": "invalid",
+      "file": "package:references/canonical-counterparts/invalid/fhp-fasta-case-normalized-checksum-canonical-parent.fhp.fasta",
+      "fileSha256": "d69feeaf8f7a570fa904256573c541a3c30803894bd38489d859210e370514ff",
+      "firstRule": "R3",
+      "id": "fhp-fasta-case-normalized-checksum",
+      "outcome": "invalid",
+      "policy": "D9-counterpart=fhp-fasta-case-normalized-checksum-canonical-parent",
+      "stated": "8g1qSgwzc+cClIp+XFIvQUMGtoTZyEs0ItXsj6NCF9w=",
+      "transport": "plain"
+    },
+    {
+      "computed": "Z8SWBBzaS2Z+24bAFfIl9tUf3i2XU55fhdKhhFEIZ38=",
+      "container": "fhp-fasta",
+      "expected": "invalid",
+      "file": "package:references/canonical-counterparts/invalid/fhp-fasta-cites-fhr-schema-canonical-parent.fhp.fasta",
+      "fileSha256": "2d4f5e8dfefcf6a8cb6a8b7c2307378dd147caa1d6cc069f9cb66fc6119ca52c",
+      "firstRule": "SCHEMA",
+      "id": "fhp-fasta-cites-fhr-schema",
+      "outcome": "invalid",
+      "policy": "D9-counterpart=fhp-fasta-cites-fhr-schema-canonical-parent",
+      "stated": "Z8SWBBzaS2Z+24bAFfIl9tUf3i2XU55fhdKhhFEIZ38=",
+      "transport": "plain"
+    },
+    {
+      "computed": "H42XXYI7m5XVZcDQRYFL1fpz5UGCCbwcXugSZ8Jkn+4=",
+      "container": "fhp-fasta",
+      "expected": "invalid",
+      "file": "valid/fhp-fasta-comments-and-blank-lines.fhp.fasta",
+      "fileSha256": "47215a2728c6c73655a56dff66606af343fde057c3c8d447ec21e021498ed0d2",
+      "firstRule": "R4",
+      "id": "fhp-fasta-comments-and-blank-lines",
+      "outcome": "invalid",
+      "policy": "D9-R4; independently passed canonical counterpart=fhp-fasta-comments-and-blank-lines-canonical-parent",
+      "stated": "H42XXYI7m5XVZcDQRYFL1fpz5UGCCbwcXugSZ8Jkn+4=",
+      "transport": "plain"
+    },
+    {
+      "computed": "kFopN0MNS3kRrcpgm7N1rF6OQlg9Qbwq8iBa3UnCWoA=",
+      "container": "fhp-fasta",
+      "expected": "invalid",
+      "file": "valid/fhp-fasta-crlf.fhp.fasta",
+      "fileSha256": "1aead01d473ad23ba8ea4ebe9d5203d8605b2bb2e068e99fdeecb16545c8c831",
+      "firstRule": "R4",
+      "id": "fhp-fasta-crlf",
+      "outcome": "invalid",
+      "policy": "D9-R4; independently passed canonical counterpart=fhp-fasta-crlf-canonical-parent",
+      "stated": "kFopN0MNS3kRrcpgm7N1rF6OQlg9Qbwq8iBa3UnCWoA=",
+      "transport": "plain"
+    },
+    {
+      "computed": "Zl5wrxJjSNWnHxfVxnFhe6D3pOEegQrofCFu778kQWU=",
+      "container": "fhp-fasta",
+      "expected": "invalid",
+      "file": "package:references/canonical-counterparts/invalid/fhp-fasta-curated-source-type-canonical-parent.fhp.fasta",
+      "fileSha256": "887789470b1d123563343180d89bd0c30e1f9db1dc9b380e2d78375b33682e61",
+      "firstRule": "P1",
+      "id": "fhp-fasta-curated-source-type",
+      "outcome": "invalid",
+      "policy": "D9-counterpart=fhp-fasta-curated-source-type-canonical-parent",
+      "stated": "Zl5wrxJjSNWnHxfVxnFhe6D3pOEegQrofCFu778kQWU=",
+      "transport": "plain"
+    },
+    {
+      "computed": "yDeKGkA/esUJoUUfondAJPRB6ZTiAmUh1oJ6z79Nf3Q=",
+      "container": "fhp-fasta",
+      "expected": "valid",
+      "file": "valid/fhp-fasta-database-source.fhp.fasta",
+      "fileSha256": "8c01bc0688e1f90588ff0ce68ebbe7dbc3357c09370b578fda3f032741a08cbb",
+      "firstRule": null,
+      "id": "fhp-fasta-database-source",
+      "outcome": "valid",
+      "policy": "",
+      "stated": "yDeKGkA/esUJoUUfondAJPRB6ZTiAmUh1oJ6z79Nf3Q=",
+      "transport": "plain"
+    },
+    {
+      "computed": "BPRrfKlz5IACCDS5ZBMR/aIN8DpP8zZOw9eYdnYjKYQ=",
+      "container": "fhp-fasta",
+      "expected": "invalid",
+      "file": "package:references/canonical-counterparts/invalid/fhp-fasta-derived-from-bad-relationship-canonical-parent.fhp.fasta",
+      "fileSha256": "23e5806ea262deca50c1e21140014f026af6e23c5a311ddfb257a094fcb1da7a",
+      "firstRule": "P1",
+      "id": "fhp-fasta-derived-from-bad-relationship",
+      "outcome": "invalid",
+      "policy": "D9-counterpart=fhp-fasta-derived-from-bad-relationship-canonical-parent",
+      "stated": "BPRrfKlz5IACCDS5ZBMR/aIN8DpP8zZOw9eYdnYjKYQ=",
+      "transport": "plain"
+    },
+    {
+      "computed": "cLkl/RmS4ABWgnitGps1Oblxi0f8RUnKHzmYpGaXJJE=",
+      "container": "fhp-fasta",
+      "expected": "invalid",
+      "file": "invalid/fhp-fasta-derived-from-no-checksum.fhp.fasta",
+      "fileSha256": "afa714048d68e3efc78d7092ccaf1fb0ba26d7d16056b67bdd4d7682ac1f9763",
+      "firstRule": "P1",
+      "id": "fhp-fasta-derived-from-no-checksum",
+      "outcome": "invalid",
+      "policy": "",
+      "stated": "cLkl/RmS4ABWgnitGps1Oblxi0f8RUnKHzmYpGaXJJE=",
+      "transport": "plain"
+    },
+    {
+      "computed": "MzKJfkBFGNsy96UljmFYWpuuW1zkmWfW5ZdR1xpbJZQ=",
+      "container": "fhp-fasta",
+      "expected": "invalid",
+      "file": "valid/fhp-fasta-escaped-record-markers.fhp.fasta",
+      "fileSha256": "eec298a8c7ec120b46e03d17f72186e39a3757029745002e2f8bb34fa294fa0a",
+      "firstRule": "R4",
+      "id": "fhp-fasta-escaped-record-markers",
+      "outcome": "invalid",
+      "policy": "D9-R4; independently passed canonical counterpart=fhp-fasta-escaped-record-markers-canonical-parent",
+      "stated": "MzKJfkBFGNsy96UljmFYWpuuW1zkmWfW5ZdR1xpbJZQ=",
+      "transport": "plain"
+    },
+    {
+      "computed": "FTlHBeBO/h236zLVyppc8qPn9lWt/jGU4Pr7gIIu56s=",
+      "container": "fhp-fasta",
+      "expected": "invalid",
+      "file": "valid/fhp-fasta-extension-fields.fhp.fasta",
+      "fileSha256": "fabd633b12c125865f1c1b1d6a241566a9c6b88c848c3a0e5015407ea5858940",
+      "firstRule": "R4",
+      "id": "fhp-fasta-extension-fields",
+      "outcome": "invalid",
+      "policy": "D9-R4; independently passed canonical counterpart=fhp-fasta-extension-fields-canonical-parent",
+      "stated": "FTlHBeBO/h236zLVyppc8qPn9lWt/jGU4Pr7gIIu56s=",
+      "transport": "plain"
+    },
+    {
+      "computed": "ITzWXUJHo3hwYnDWZU9EzYJW+nCOZeU/++zFj2TFopo=",
+      "container": "fhp-fasta",
+      "expected": "invalid",
+      "file": "package:references/canonical-counterparts/invalid/fhp-fasta-extension-nested-canonical-parent.fhp.fasta",
+      "fileSha256": "944cb538ac75dbc4b3d49e5629c91120b047f31753843f7cd13302fdc80b7136",
+      "firstRule": "P1",
+      "id": "fhp-fasta-extension-nested",
+      "outcome": "invalid",
+      "policy": "D9-counterpart=fhp-fasta-extension-nested-canonical-parent",
+      "stated": "ITzWXUJHo3hwYnDWZU9EzYJW+nCOZeU/++zFj2TFopo=",
+      "transport": "plain"
+    },
+    {
+      "computed": "CI4CXjbGVzJCyIFBQLTqBBP+aaBL5m9//sxqNNHP17s=",
+      "container": "fhp-fasta",
+      "expected": "invalid",
+      "file": "package:references/canonical-counterparts/invalid/fhp-fasta-extension-older-release-canonical-parent.fhp.fasta",
+      "fileSha256": "2e8a0fc6cb98712aac3d2da58cd79b1882141749b7facab594ab2e4ee63e3a54",
+      "firstRule": "R15",
+      "id": "fhp-fasta-extension-older-release",
+      "outcome": "invalid",
+      "policy": "D9-counterpart=fhp-fasta-extension-older-release-canonical-parent",
+      "stated": "CI4CXjbGVzJCyIFBQLTqBBP+aaBL5m9//sxqNNHP17s=",
+      "transport": "plain"
+    },
+    {
+      "computed": "M4SL576rOHHYG8wTV7aZAx4rBUOwFv0nAc1cV/djayA=",
+      "container": "fhp-fasta",
+      "expected": "invalid",
+      "file": "package:references/canonical-counterparts/invalid/fhp-fasta-extension-older-version-canonical-parent.fhp.fasta",
+      "fileSha256": "b4d929cef8d91e6e89a09f1d60c62d23bf34fd479bd02c43200458262d7afc5d",
+      "firstRule": "P1",
+      "id": "fhp-fasta-extension-older-version",
+      "outcome": "invalid",
+      "policy": "D9-counterpart=fhp-fasta-extension-older-version-canonical-parent",
+      "stated": "M4SL576rOHHYG8wTV7aZAx4rBUOwFv0nAc1cV/djayA=",
+      "transport": "plain"
+    },
+    {
+      "computed": "jq5KQfc8Kz48sTMQ3/azRd6WLDN8TIF/q3m5dghh24I=",
+      "container": "fhp-fasta",
+      "expected": "invalid",
+      "file": "package:references/canonical-counterparts/invalid/fhp-fasta-genome-key-canonical-parent.fhp.fasta",
+      "fileSha256": "f054e10d68f59d738a010a7aa0869e22521c364678f38154248b8cedc73150fa",
+      "firstRule": "P1",
+      "id": "fhp-fasta-genome-key",
+      "outcome": "invalid",
+      "policy": "D9-counterpart=fhp-fasta-genome-key-canonical-parent",
+      "stated": "jq5KQfc8Kz48sTMQ3/azRd6WLDN8TIF/q3m5dghh24I=",
+      "transport": "plain"
+    },
+    {
+      "computed": "n35sS+hcfZDQ7HOg1UhFktleFPIqv0MGdY2s/b2e8K0=",
+      "container": "fhp-fasta",
+      "expected": "invalid",
+      "file": "valid/fhp-fasta-gzip.fhp.fasta.gz",
+      "fileSha256": "e04c4a74d16c0147d7e107e558b1ba69b7f720ee6f43f6bab2198fda6eb6aa05",
+      "firstRule": "R4",
+      "id": "fhp-fasta-gzip",
+      "outcome": "invalid",
+      "policy": "D9-R4; independently passed canonical counterpart=fhp-fasta-gzip-canonical-parent",
+      "stated": "n35sS+hcfZDQ7HOg1UhFktleFPIqv0MGdY2s/b2e8K0=",
+      "transport": "gzip"
+    },
+    {
+      "computed": null,
+      "container": "fhp-fasta",
+      "expected": "invalid",
+      "file": "package:references/canonical-counterparts/invalid/fhp-fasta-header-after-record-canonical-parent.fhp.fasta",
+      "fileSha256": "b486de17dc3cd395f9670886e373ebdb260c049648a1dbdfd95ad9c69e7cd570",
+      "firstRule": "R10",
+      "id": "fhp-fasta-header-after-record",
+      "outcome": "invalid",
+      "policy": "D9-counterpart=fhp-fasta-header-after-record-canonical-parent",
+      "stated": null,
+      "transport": "plain"
+    },
+    {
+      "computed": "n35sS+hcfZDQ7HOg1UhFktleFPIqv0MGdY2s/b2e8K0=",
+      "container": "fhp-fasta",
+      "expected": "invalid",
+      "file": "valid/fhp-fasta-lf.fhp.fasta",
+      "fileSha256": "0df69b729af7d38002907110de92556d6b78d60ad0a8fe47d601543e4389c425",
+      "firstRule": "R4",
+      "id": "fhp-fasta-lf",
+      "outcome": "invalid",
+      "policy": "D9-R4; independently passed canonical counterpart=fhp-fasta-lf-canonical-parent",
+      "stated": "n35sS+hcfZDQ7HOg1UhFktleFPIqv0MGdY2s/b2e8K0=",
+      "transport": "plain"
+    },
+    {
+      "computed": "kke/s9sN2o/07gKQKnmOd86QAslVW5i3gRYSV5g4CRw=",
+      "container": "fhp-fasta",
+      "expected": "invalid",
+      "file": "package:references/canonical-counterparts/invalid/fhp-fasta-missing-source-type-canonical-parent.fhp.fasta",
+      "fileSha256": "9ce816b68953dd7ecc62642de1a6f7716015e0fc78dadba196821dc2b043c121",
+      "firstRule": "P1",
+      "id": "fhp-fasta-missing-source-type",
+      "outcome": "invalid",
+      "policy": "D9-counterpart=fhp-fasta-missing-source-type-canonical-parent",
+      "stated": "kke/s9sN2o/07gKQKnmOd86QAslVW5i3gRYSV5g4CRw=",
+      "transport": "plain"
+    },
+    {
+      "computed": "swhZYZowXQm+9ho9Djd7+gvKBbJlBLw/l9PZOevRQPs=",
+      "container": "fhp-fasta",
+      "expected": "invalid",
+      "file": "valid/fhp-fasta-mixed-sources.fhp.fasta",
+      "fileSha256": "2e4a58a7257680aa00f0c97b6ab0fd5e9230861d2fb299bfe86da4bd282eabd0",
+      "firstRule": "R4",
+      "id": "fhp-fasta-mixed-sources",
+      "outcome": "invalid",
+      "policy": "D9-R4; independently passed canonical counterpart=fhp-fasta-mixed-sources-canonical-parent",
+      "stated": "swhZYZowXQm+9ho9Djd7+gvKBbJlBLw/l9PZOevRQPs=",
+      "transport": "plain"
+    },
+    {
+      "computed": "06Y9cjeP5vmuQ8NfgiFzpcxtE7dx8fpaQeFTAwcLkZI=",
+      "container": "fhp-fasta",
+      "expected": "invalid",
+      "file": "valid/fhp-fasta-no-final-newline.fhp.fasta",
+      "fileSha256": "dc042803aa0bda9826782889a90436c61a4f5bcde9665d2f7bb1d3226268751f",
+      "firstRule": "R4",
+      "id": "fhp-fasta-no-final-newline",
+      "outcome": "invalid",
+      "policy": "D9-R4; independently passed canonical counterpart=fhp-fasta-no-final-newline-canonical-parent",
+      "stated": "06Y9cjeP5vmuQ8NfgiFzpcxtE7dx8fpaQeFTAwcLkZI=",
+      "transport": "plain"
+    },
+    {
+      "computed": "8PFQl3axuAdJna/Thr/VqST9jtoUdK7Hy5wXv4HdMwc=",
+      "container": "fhp-fasta",
+      "expected": "invalid",
+      "file": "valid/fhp-fasta-rich.fhp.fasta",
+      "fileSha256": "bdbf9375cb7eb14c2f1508732c2c59851e9d075f6b2d267c6994b5825deb0d92",
+      "firstRule": "R4",
+      "id": "fhp-fasta-rich",
+      "outcome": "invalid",
+      "policy": "D9-R4; independently passed canonical counterpart=fhp-fasta-rich-canonical-parent",
+      "stated": "8PFQl3axuAdJna/Thr/VqST9jtoUdK7Hy5wXv4HdMwc=",
+      "transport": "plain"
+    },
+    {
+      "computed": "b2+lbyBeQZ0AwzRVS1rIBN5OgaVe4BexhQ/AIyt2BBI=",
+      "container": "fhp-fasta",
+      "expected": "invalid",
+      "file": "valid/fhp-fasta-schema-canonical-raw-main.fhp.fasta",
+      "fileSha256": "d7668f4d7c4cc014f961e93fbffede691a3981c69b20ef2a75459db071bfe92d",
+      "firstRule": "R4",
+      "id": "fhp-fasta-schema-canonical-raw-main",
+      "outcome": "invalid",
+      "policy": "D9-R4; independently passed canonical counterpart=fhp-fasta-schema-canonical-raw-main-canonical-parent",
+      "stated": "b2+lbyBeQZ0AwzRVS1rIBN5OgaVe4BexhQ/AIyt2BBI=",
+      "transport": "plain"
+    },
+    {
+      "computed": "5s+pgLaxWa46DzZHU7ObzoUvz7KAlTowCXEv4h8ltZc=",
+      "container": "fhp-fasta",
+      "expected": "invalid",
+      "file": "valid/fhp-fasta-schema-raw-tag.fhp.fasta",
+      "fileSha256": "cd6ca7f9627b6ed46b88b5e2d3673477ca4bb016335b4ad629af9751a8f6aad5",
+      "firstRule": "R4",
+      "id": "fhp-fasta-schema-raw-tag",
+      "outcome": "invalid",
+      "policy": "D9-R4; independently passed canonical counterpart=fhp-fasta-schema-raw-tag-canonical-parent",
+      "stated": "5s+pgLaxWa46DzZHU7ObzoUvz7KAlTowCXEv4h8ltZc=",
+      "transport": "plain"
+    },
+    {
+      "computed": "IhkUh+EtaSsG+oUz7uO46WPNzSizL3vnHy6qw0Gh7NY=",
+      "container": "fhp-fasta",
+      "expected": "invalid",
+      "file": "package:references/canonical-counterparts/invalid/fhp-fasta-schema-release-without-type-canonical-parent.fhp.fasta",
+      "fileSha256": "cf062e97b8e59962a0e5a6745c5159c5f0f6a062991d94ccded008edfe15d769",
+      "firstRule": null,
+      "id": "fhp-fasta-schema-release-without-type",
+      "outcome": "unsupported",
+      "policy": "D9-counterpart=fhp-fasta-schema-release-without-type-canonical-parent",
+      "stated": "IhkUh+EtaSsG+oUz7uO46WPNzSizL3vnHy6qw0Gh7NY=",
+      "transport": "plain"
+    },
+    {
+      "computed": "9xTrxLQGcP0vbr6mPkAVVow6/5FE4ttKXa/3IBAO7gQ=",
+      "container": "fhp-fasta",
+      "expected": "invalid",
+      "file": "package:references/canonical-counterparts/invalid/fhp-fasta-sequence-tampered-canonical-parent.fhp.fasta",
+      "fileSha256": "9f54672e8babcac8a0477bcd14ed44fb7d7f1926f57257676354ceed420c8893",
+      "firstRule": "R3",
+      "id": "fhp-fasta-sequence-tampered",
+      "outcome": "invalid",
+      "policy": "D9-counterpart=fhp-fasta-sequence-tampered-canonical-parent",
+      "stated": "u0GHCw4XZcLUn4PnCwQ35mo9x8ZH39L7VZDU4n4Nesk=",
+      "transport": "plain"
+    },
+    {
+      "computed": "No9sK7Psp9kPtIH99bzyg5SE4M46OVrdhi+EuJjdqPg=",
+      "container": "fhp-fasta",
+      "expected": "invalid",
+      "file": "package:references/canonical-counterparts/invalid/fhp-fasta-source-without-name-canonical-parent.fhp.fasta",
+      "fileSha256": "44e19c1a7b0c12fe9c2ebb25909f6be9c58efe8036182d13ccf2bfe482f42ba4",
+      "firstRule": "P1",
+      "id": "fhp-fasta-source-without-name",
+      "outcome": "invalid",
+      "policy": "D9-counterpart=fhp-fasta-source-without-name-canonical-parent",
+      "stated": "No9sK7Psp9kPtIH99bzyg5SE4M46OVrdhi+EuJjdqPg=",
+      "transport": "plain"
+    },
+    {
+      "computed": "u0GHCw4XZcLUn4PnCwQ35mo9x8ZH39L7VZDU4n4Nesk=",
+      "container": "fhp-fasta",
+      "expected": "invalid",
+      "file": "package:references/canonical-counterparts/invalid/fhp-fasta-stop-normalized-checksum-canonical-parent.fhp.fasta",
+      "fileSha256": "43d15eebcdb880479017989992efd382f062d9fc3acb409963e8407aec202ace",
+      "firstRule": "R3",
+      "id": "fhp-fasta-stop-normalized-checksum",
+      "outcome": "invalid",
+      "policy": "D9-counterpart=fhp-fasta-stop-normalized-checksum-canonical-parent",
+      "stated": "XZNZ+biHyeRQ/4h1G5rMPCWneW4zHCaqlzCOGKZs5zU=",
+      "transport": "plain"
+    },
+    {
+      "computed": null,
+      "container": "fhp-fasta",
+      "expected": "invalid",
+      "file": "package:references/canonical-counterparts/invalid/fhp-fasta-two-checksum-lines-canonical-parent.fhp.fasta",
+      "fileSha256": "c5b68c9c37bcfc12fcc11846a1e5afb289657ea4d8bd7b4959a8d28362713f0e",
+      "firstRule": "R8",
+      "id": "fhp-fasta-two-checksum-lines",
+      "outcome": "invalid",
+      "policy": "D9-counterpart=fhp-fasta-two-checksum-lines-canonical-parent",
+      "stated": null,
+      "transport": "plain"
+    },
+    {
+      "computed": "XSyPaxlYvyidfmtI8JNibPmpqnfn6Bvmjxipkqvtu/M=",
+      "container": "fhp-fasta",
+      "expected": "invalid",
+      "file": "package:references/canonical-counterparts/invalid/fhp-fasta-unused-genetic-code-canonical-parent.fhp.fasta",
+      "fileSha256": "905f2c44c265524fc28525afe2a1a532daaced2a36d54a29a9930fbadc0217ed",
+      "firstRule": "P1",
+      "id": "fhp-fasta-unused-genetic-code",
+      "outcome": "invalid",
+      "policy": "D9-counterpart=fhp-fasta-unused-genetic-code-canonical-parent",
+      "stated": "XSyPaxlYvyidfmtI8JNibPmpqnfn6Bvmjxipkqvtu/M=",
       "transport": "plain"
     },
     {
@@ -1190,6 +2250,7 @@
       "firstRule": null,
       "id": "gfa-bgzf",
       "outcome": "valid",
+      "policy": "",
       "stated": "ma1p3crG1VKXSyT7cfllyeFiNrZ5NU3WOODwCEmwASw=",
       "transport": "bgzf"
     },
@@ -1202,6 +2263,7 @@
       "firstRule": "R5",
       "id": "gfa-block-literal-checksum",
       "outcome": "invalid",
+      "policy": "",
       "stated": null,
       "transport": "plain"
     },
@@ -1214,6 +2276,7 @@
       "firstRule": null,
       "id": "gfa-checksum-first",
       "outcome": "valid",
+      "policy": "",
       "stated": "ma1p3crG1VKXSyT7cfllyeFiNrZ5NU3WOODwCEmwASw=",
       "transport": "plain"
     },
@@ -1226,6 +2289,7 @@
       "firstRule": "R3",
       "id": "gfa-checksum-terminator-hashed",
       "outcome": "invalid",
+      "policy": "",
       "stated": "u2Cz3JWS1cVq0wuya5b6CP+mJAnAkKToCIXg2Mqx2VE=",
       "transport": "plain"
     },
@@ -1238,6 +2302,7 @@
       "firstRule": null,
       "id": "gfa-checksum-trailing-spaces",
       "outcome": "valid",
+      "policy": "",
       "stated": "ma1p3crG1VKXSyT7cfllyeFiNrZ5NU3WOODwCEmwASw=",
       "transport": "plain"
     },
@@ -1250,6 +2315,7 @@
       "firstRule": "R5",
       "id": "gfa-comment-on-checksum-line",
       "outcome": "invalid",
+      "policy": "",
       "stated": "ma1p3crG1VKXSyT7cfllyeFiNrZ5NU3WOODwCEmwASw=",
       "transport": "plain"
     },
@@ -1262,6 +2328,7 @@
       "firstRule": "R3",
       "id": "gfa-comment-tampered",
       "outcome": "invalid",
+      "policy": "",
       "stated": "JmJyPq+cr8DdgHuHkafxeBmSvyrqDIqTLFDC6CCmcdg=",
       "transport": "plain"
     },
@@ -1274,6 +2341,7 @@
       "firstRule": null,
       "id": "gfa-comments-and-blank-lines",
       "outcome": "valid",
+      "policy": "",
       "stated": "JmJyPq+cr8DdgHuHkafxeBmSvyrqDIqTLFDC6CCmcdg=",
       "transport": "plain"
     },
@@ -1286,6 +2354,7 @@
       "firstRule": "R10",
       "id": "gfa-concatenated",
       "outcome": "invalid",
+      "policy": "",
       "stated": null,
       "transport": "plain"
     },
@@ -1298,6 +2367,7 @@
       "firstRule": "SCHEMA",
       "id": "gfa-continued-checksum",
       "outcome": "invalid",
+      "policy": "",
       "stated": "ma1p3crG1VKXSyT7cfllye",
       "transport": "plain"
     },
@@ -1310,6 +2380,7 @@
       "firstRule": null,
       "id": "gfa-cr",
       "outcome": "valid",
+      "policy": "",
       "stated": "oJ+gtGngm3hblsMd/eg8aXbVofQHA5lFHtHr61dtMLc=",
       "transport": "plain"
     },
@@ -1322,6 +2393,7 @@
       "firstRule": null,
       "id": "gfa-crlf",
       "outcome": "valid",
+      "policy": "",
       "stated": "CwQ+bUm7c7/sFPw5xPeK9ol67NK4ElhgoHQP0I47ViA=",
       "transport": "plain"
     },
@@ -1334,6 +2406,7 @@
       "firstRule": "R3",
       "id": "gfa-crlf-normalized-checksum",
       "outcome": "invalid",
+      "policy": "",
       "stated": "ma1p3crG1VKXSyT7cfllyeFiNrZ5NU3WOODwCEmwASw=",
       "transport": "plain"
     },
@@ -1346,6 +2419,7 @@
       "firstRule": "R8",
       "id": "gfa-duplicate-key",
       "outcome": "invalid",
+      "policy": "",
       "stated": "GfIX9WGxJHIUIe9PjntPJIjP1V6e9LORPO9EPyMF3ic=",
       "transport": "plain"
     },
@@ -1358,6 +2432,7 @@
       "firstRule": null,
       "id": "gfa-extension-fields",
       "outcome": "valid",
+      "policy": "",
       "stated": "2lZmmljlbFjH2II59UA262HKnbb3vnWkIfcasf6z+hI=",
       "transport": "plain"
     },
@@ -1370,6 +2445,7 @@
       "firstRule": "SCHEMA",
       "id": "gfa-extension-older-version",
       "outcome": "invalid",
+      "policy": "",
       "stated": "aEbiv/CDsBkm/r7OFU7U1SyzVmelCkL+COqL1Iyp0Hs=",
       "transport": "plain"
     },
@@ -1382,6 +2458,7 @@
       "firstRule": "R10",
       "id": "gfa-fhr-line-after-sequence",
       "outcome": "invalid",
+      "policy": "",
       "stated": null,
       "transport": "plain"
     },
@@ -1394,6 +2471,7 @@
       "firstRule": "R5",
       "id": "gfa-folded-checksum",
       "outcome": "invalid",
+      "policy": "",
       "stated": null,
       "transport": "plain"
     },
@@ -1406,6 +2484,7 @@
       "firstRule": null,
       "id": "gfa-gzip",
       "outcome": "valid",
+      "policy": "",
       "stated": "ma1p3crG1VKXSyT7cfllyeFiNrZ5NU3WOODwCEmwASw=",
       "transport": "gzip"
     },
@@ -1418,6 +2497,7 @@
       "firstRule": null,
       "id": "gfa-gzip-multimember",
       "outcome": "valid",
+      "policy": "",
       "stated": "ma1p3crG1VKXSyT7cfllyeFiNrZ5NU3WOODwCEmwASw=",
       "transport": "gzip"
     },
@@ -1430,6 +2510,7 @@
       "firstRule": null,
       "id": "gfa-lf",
       "outcome": "valid",
+      "policy": "",
       "stated": "ma1p3crG1VKXSyT7cfllyeFiNrZ5NU3WOODwCEmwASw=",
       "transport": "plain"
     },
@@ -1442,6 +2523,7 @@
       "firstRule": "R3",
       "id": "gfa-metadata-tampered",
       "outcome": "invalid",
+      "policy": "",
       "stated": "ma1p3crG1VKXSyT7cfllyeFiNrZ5NU3WOODwCEmwASw=",
       "transport": "plain"
     },
@@ -1454,6 +2536,7 @@
       "firstRule": "SCHEMA",
       "id": "gfa-missing-checksum",
       "outcome": "invalid",
+      "policy": "",
       "stated": null,
       "transport": "plain"
     },
@@ -1466,6 +2549,7 @@
       "firstRule": null,
       "id": "gfa-mixed-endings",
       "outcome": "valid",
+      "policy": "",
       "stated": "Mw/zI7Xqyz4yM5wlIvpct0vj/HEPlg0cF1K9YQw56+Q=",
       "transport": "plain"
     },
@@ -1478,6 +2562,7 @@
       "firstRule": null,
       "id": "gfa-nested-checksum",
       "outcome": "valid",
+      "policy": "",
       "stated": "0PhvCGDMOpbYFfRJwz5Qw8meHwwnCb0FgErasa52NKo=",
       "transport": "plain"
     },
@@ -1490,6 +2575,7 @@
       "firstRule": null,
       "id": "gfa-no-final-newline",
       "outcome": "valid",
+      "policy": "",
       "stated": "Y+7dpSAPrsehaCRRmMoq5asZV6SyeJIPL7HrGLxgvVo=",
       "transport": "plain"
     },
@@ -1502,6 +2588,7 @@
       "firstRule": "R6",
       "id": "gfa-non-utf8-header",
       "outcome": "invalid",
+      "policy": "",
       "stated": "a8kLw830IET3Ub5D4mDoaLIJiUMPEMFh0ph7E/Yoim4=",
       "transport": "plain"
     },
@@ -1514,6 +2601,7 @@
       "firstRule": null,
       "id": "gfa-non-utf8-outside-header",
       "outcome": "valid",
+      "policy": "",
       "stated": "fsm9C1awDscNutlat2qUChFCypCSkWIjUv2iJWnIRDI=",
       "transport": "plain"
     },
@@ -1526,6 +2614,7 @@
       "firstRule": "R4",
       "id": "gfa-noncanonical-checksum",
       "outcome": "invalid",
+      "policy": "",
       "stated": "ma1p3crG1VKXSyT7cfllyeFiNrZ5NU3WOODwCEmwASx=",
       "transport": "plain"
     },
@@ -1538,6 +2627,7 @@
       "firstRule": "SCHEMA",
       "id": "gfa-only-nested-checksum",
       "outcome": "invalid",
+      "policy": "",
       "stated": null,
       "transport": "plain"
     },
@@ -1550,6 +2640,7 @@
       "firstRule": "SCHEMA",
       "id": "gfa-quoted-continued-checksum",
       "outcome": "invalid",
+      "policy": "",
       "stated": null,
       "transport": "plain"
     },
@@ -1562,6 +2653,7 @@
       "firstRule": "R2",
       "id": "gfa-quoted-key",
       "outcome": "invalid",
+      "policy": "",
       "stated": null,
       "transport": "plain"
     },
@@ -1574,6 +2666,7 @@
       "firstRule": null,
       "id": "gfa-quoted-value",
       "outcome": "valid",
+      "policy": "",
       "stated": "ma1p3crG1VKXSyT7cfllyeFiNrZ5NU3WOODwCEmwASw=",
       "transport": "plain"
     },
@@ -1586,6 +2679,7 @@
       "firstRule": null,
       "id": "gfa-root-indented",
       "outcome": "valid",
+      "policy": "",
       "stated": "b0rLkr1/lhr/6QupSRafWjtPCasQfOz1VqhVPBApz0I=",
       "transport": "plain"
     },
@@ -1598,6 +2692,7 @@
       "firstRule": "R3",
       "id": "gfa-sequence-tampered",
       "outcome": "invalid",
+      "policy": "",
       "stated": "ma1p3crG1VKXSyT7cfllyeFiNrZ5NU3WOODwCEmwASw=",
       "transport": "plain"
     },
@@ -1610,6 +2705,7 @@
       "firstRule": "R3",
       "id": "gfa-sha256",
       "outcome": "invalid",
+      "policy": "",
       "stated": "PQvi48IBcNzWfmCf1CGnvMii/ibODeOMSgL9rL9k1yI=",
       "transport": "plain"
     },
@@ -1622,6 +2718,7 @@
       "firstRule": null,
       "id": "gfa-space-before-colon",
       "outcome": "valid",
+      "policy": "",
       "stated": "ma1p3crG1VKXSyT7cfllyeFiNrZ5NU3WOODwCEmwASw=",
       "transport": "plain"
     },
@@ -1634,6 +2731,7 @@
       "firstRule": "YAML",
       "id": "gfa-tab-on-checksum-line",
       "outcome": "invalid",
+      "policy": "",
       "stated": null,
       "transport": "plain"
     },
@@ -1646,6 +2744,7 @@
       "firstRule": "R12",
       "id": "gfa-tagged-checksum",
       "outcome": "invalid",
+      "policy": "",
       "stated": null,
       "transport": "plain"
     },
@@ -1658,6 +2757,7 @@
       "firstRule": "R3",
       "id": "gfa-truncated-sha512",
       "outcome": "invalid",
+      "policy": "",
       "stated": "s1tQpcx0E3r2rgu9ngCAYsracspq9WXCMvheHZluTDE=",
       "transport": "plain"
     },
@@ -1670,6 +2770,7 @@
       "firstRule": "R8",
       "id": "gfa-two-checksum-lines",
       "outcome": "invalid",
+      "policy": "",
       "stated": null,
       "transport": "plain"
     },
@@ -1682,6 +2783,7 @@
       "firstRule": "R6",
       "id": "gfa-u0085-in-header",
       "outcome": "invalid",
+      "policy": "",
       "stated": "ypEUREF5pJlNIUgyCBSVa/ApxFnNJYgFnYCSSBiRRmc=",
       "transport": "plain"
     },
@@ -1694,6 +2796,7 @@
       "firstRule": "R6",
       "id": "gfa-u2028-in-header",
       "outcome": "invalid",
+      "policy": "",
       "stated": "/iXsYkij0G4OpBcPASAQl7CmtH7bLPKTabYJHs0ppxA=",
       "transport": "plain"
     },
@@ -1706,6 +2809,7 @@
       "firstRule": "R6",
       "id": "gfa-u2029-in-header",
       "outcome": "invalid",
+      "policy": "",
       "stated": "0jgEHzvt+XGPbSyMiuGLqBoy9i6YkW6m/FlR++boVVA=",
       "transport": "plain"
     },
@@ -1718,6 +2822,7 @@
       "firstRule": "R7",
       "id": "gfa-utf8-bom",
       "outcome": "invalid",
+      "policy": "",
       "stated": null,
       "transport": "plain"
     },
@@ -1730,6 +2835,7 @@
       "firstRule": null,
       "id": "gfa-utf8-metadata",
       "outcome": "valid",
+      "policy": "",
       "stated": "Ya54KOIPKH1/1oCAhdjgP7/BSGSWS2VwdMhmf0qX43E=",
       "transport": "plain"
     },
@@ -1742,6 +2848,7 @@
       "firstRule": "R8",
       "id": "gfa-yaml-alias",
       "outcome": "invalid",
+      "policy": "",
       "stated": "RRjujDsAI/fvB4UXmJoriLOpgrpNAxAVL7w3UX6GAQ4=",
       "transport": "plain"
     },
@@ -1754,6 +2861,7 @@
       "firstRule": "R8",
       "id": "gfa-yaml-anchor",
       "outcome": "invalid",
+      "policy": "",
       "stated": "mm6X/dK1wqtaGOUP5nYyaP+JW8qXBZgU5oxnAOz3CWY=",
       "transport": "plain"
     },
@@ -1766,6 +2874,7 @@
       "firstRule": "R12",
       "id": "gfa-yaml-boolean-word",
       "outcome": "invalid",
+      "policy": "",
       "stated": "PZ/15SAZtTBGCQvCUFuUi+0lDoWZGZDjYMN8mrNsHwQ=",
       "transport": "plain"
     },
@@ -1778,6 +2887,7 @@
       "firstRule": null,
       "id": "gfa-yaml-indicators-in-strings",
       "outcome": "valid",
+      "policy": "",
       "stated": "AtIlihtGL+x9uOfTeZUsamEBl7ez9gP2KH+dDrWrRzw=",
       "transport": "plain"
     },
@@ -1790,6 +2900,7 @@
       "firstRule": "R12",
       "id": "gfa-yaml-leading-zero",
       "outcome": "invalid",
+      "policy": "",
       "stated": "iihvSRM2l/l/tfAUf5ITFPjfICaro36I6W6A4lEe+c8=",
       "transport": "plain"
     },
@@ -1802,6 +2913,7 @@
       "firstRule": "R8",
       "id": "gfa-yaml-merge-key",
       "outcome": "invalid",
+      "policy": "",
       "stated": "T/6A+HKQLcGbPwNMHsooDwwxAHReohIVj3UAOID0GbY=",
       "transport": "plain"
     },
@@ -1814,6 +2926,7 @@
       "firstRule": null,
       "id": "gfa-yaml-portable-types",
       "outcome": "valid",
+      "policy": "",
       "stated": "mQcG5H3Hta09J28IpDPslqWg4xDBG+Dx6UhoHwK1pyc=",
       "transport": "plain"
     },
@@ -1826,6 +2939,7 @@
       "firstRule": "R12",
       "id": "gfa-yaml-sexagesimal",
       "outcome": "invalid",
+      "policy": "",
       "stated": "CgBwjNmRQE21mtW8YcJ22b50vzQevI69owNxI2wKMWY=",
       "transport": "plain"
     },
@@ -1838,6 +2952,7 @@
       "firstRule": "R12",
       "id": "gfa-yaml-tag",
       "outcome": "invalid",
+      "policy": "",
       "stated": "5BUQPEhvUl8ATtDkHgRiawEiGXKWqjIHf7bDKpwPCs4=",
       "transport": "plain"
     },
@@ -1850,6 +2965,7 @@
       "firstRule": "R12",
       "id": "gfa-yaml-underscore",
       "outcome": "invalid",
+      "policy": "",
       "stated": "K0DJs4oJB9vCgi1j9JIuAYbJ+UPqdRbd4UNrSHI0Nbg=",
       "transport": "plain"
     }

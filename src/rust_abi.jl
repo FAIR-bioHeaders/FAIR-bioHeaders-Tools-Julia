@@ -8,16 +8,26 @@ const FHCORE_ENGINE_VERSION = "0.6.0"
 const FHCORE_BUNDLE = "fhb-e4069b5663d5922e"
 const FHCORE_MANIFEST_SHA256 = "e4069b5663d5922eb8e4cbe76bff09300fd4cd9a8390776ff36e61d49d14724b"
 const FHCORE_JULIA_FHR_PROFILE = "test-narrow"
-const FHCORE_JULIA_FHR_RELEASES = let
-    releases = String[r for r in keys(REGISTRY["files"]) if r != "main"]
-    push!(releases, "v0.6.0")
-    Set(releases)
+# The released header types this opt-in lane can accept under the bundled
+# profile, each verified against this package's own digest-pinned contract
+# bytes. The bundled test-narrow profile (core-v0.6.0) lists the containers
+# fasta, fhp-fasta, gfa and gff3 with releases v0.3.0--v0.6.0 and no draft
+# lanes; which (type, release) pairs this package can actually confirm is
+# decided by its contract registry, below.
+"This package bundles a contract of `type` for `release` (per `schemas/registry.json`)."
+function _bundles_contract(type::AbstractString, release::AbstractString)
+    release == "main" && return false
+    entry = get(REGISTRY["files"], release, nothing)
+    entry === nothing && return false
+    return haskey(entry, type)
 end
 const FH_OK = 0
 const FH_E_RANGE = 4
 const FH_OP_VERIFY = 1
 const FH_C_FASTA = 1
+const FH_C_FHP_FASTA = 2
 const FH_C_GFA = 3
+const FH_C_GFF3 = 4
 const FhHandle = Ptr{Cvoid}
 const FhText = Ref{Ptr{UInt8}}
 const FhLength = Ref{Csize_t}
@@ -254,10 +264,15 @@ function _fh_verify_result(lib, result, path, kind, profile::Union{Nothing,Abstr
     selected(field) = _fh_result_text(lib, :fh_result_selection, result, field; optional = true)
     header_type = selected(0)
     release = selected(1)
-    accepted = header_type == "FHR" &&
-        (release == "v0.6.0" || (profile !== nothing && release in FHCORE_JULIA_FHR_RELEASES))
+    # Bounded exactly like the FHR slice it extends: without a profile only the
+    # v0.6.0 FHR result is accepted; FHP and FHGFF3 additionally require the
+    # explicit bundled test-narrow profile (Tools-R #20 / PR #40 discipline).
+    accepted = header_type == "FHR" ?
+        (release == "v0.6.0" || (profile !== nothing && _bundles_contract("FHR", release))) :
+        (profile !== nothing && header_type in ("FHP", "FHGFF3") &&
+         (release == "v0.6.0" || _bundles_contract(header_type, release)))
     if accepted
-        bundled_sha256 = bytes2hex(open(sha256, _path("FHR", release)))
+        bundled_sha256 = bytes2hex(open(sha256, _path(header_type, release)))
         selected(3) == bundled_sha256 ||
             throw(RustBindingError(:fh_result_selection, -1, "selected contract digest mismatch"))
     elseif release !== nothing
@@ -277,14 +292,17 @@ end
 """
     rust_verify(path; library, sha256, profile = nothing) -> VerifyResult
 
-Opt in to ABI 0.6 file verification for FASTA or GFA carrying FHR metadata.
-The trusted native library must be supplied by absolute path and SHA-256. With
+Opt in to ABI 0.6 file verification for FASTA or GFA carrying FHR metadata,
+FASTA carrying FHP metadata, or GFF3 carrying FHGFF3 metadata. The trusted
+native library must be supplied by absolute path and SHA-256. With
 `profile = nothing` (the existing bounded behavior), the engine's default support
-profile is used and only the v0.6.0 FHR result is accepted. Passing
-`profile = "test-narrow"` selects the bundled core-v0.6.0 Julia FHR support profile
+profile is used and only the v0.6.0 FHR result is accepted; FHP and FHGFF3
+readings then report `not_checked` rather than a pass. Passing
+`profile = "test-narrow"` selects the bundled core-v0.6.0 Julia support profile
 (current release v0.6.0, released v0.3.0--v0.6.0, no draft lane) for conformance
-coverage of the released FHR FASTA/GFA fixtures. Every accepted selected contract is
-still checked against this package's bundled digest-pinned contract bytes.
+coverage of the released FHR FASTA/GFA, FHP FASTA and FHGFF3 fixtures. Every
+accepted selected contract is still checked against this package's bundled
+digest-pinned contract bytes of its own type.
 
 `verify_file` remains the default Julia path for other containers, draft and
 unchecked modes. The Rust profile never opens a draft lane.
@@ -299,10 +317,15 @@ function rust_verify(path::AbstractString; library::AbstractString, sha256::Abst
     kind = kind_of(path)
     container = if kind == "fasta"
         FH_C_FASTA
+    elseif kind == "fhp-fasta"
+        FH_C_FHP_FASTA
     elseif kind == "gfa"
         FH_C_GFA
+    elseif kind == "fhgff3"
+        FH_C_GFF3
     else
-        throw(ArgumentError("rust_verify requires a FASTA or GFA filename in the FHR lane"))
+        throw(ArgumentError("rust_verify requires a FASTA, FHP FASTA, GFA or GFF3 filename " *
+                            "in the released Rust lane"))
     end
     return _with_fh_library(library, sha256; profile = profile) do lib, _, active_profile
         result, err = Ref{FhHandle}(C_NULL), Ref{FhHandle}(C_NULL)
