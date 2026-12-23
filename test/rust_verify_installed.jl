@@ -11,6 +11,7 @@ include(joinpath(@__DIR__, "..", "tools", "probes", "fhcore-cabi-probe", "check_
 const REQUIRED = ("valid", "invalid", "unsupported", "limit", "exact-values",
                   "bytes", "ownership", "discovery", "receipt-controls",
                   "gfa-plain", "gfa-gzip", "gfa-tamper", "gfa-unsupported",
+                  "fhp-adapter", "fhgff3-adapter",
                   "concurrent-calls")
 
 # Specification v0.6.0, 0ae18b00ee4bd71ab2dc28bae706b0f9d195076b,
@@ -42,6 +43,19 @@ function with_checksum(text; extra = "", prefix = ";~")
     SHA.update!(ctx, codeunits(payload))
     checksum = base64encode(SHA.digest!(ctx))
     return prefix * "checksum: " * checksum * "\n" * payload
+end
+
+# FHGFF3 requires "##gff-version 3" on line 1, so its checksum must be
+# recomputed IN PLACE, never prepended like the FASTA/GFA fixtures above.
+function with_checksum_inplace(text::AbstractString; prefix = "#~")
+    m = match(Regex("(?m)^" * prefix * "checksum: [^\\r\\n]*\\r?\\n"), text)
+    m === nothing && error("fixture has no checksum line")
+    payload = text[1:m.offset - 1] * text[m.offset + ncodeunits(m.match):end]
+    ctx = SHA.SHA2_512_256_CTX()
+    SHA.update!(ctx, codeunits(payload))
+    checksum = base64encode(SHA.digest!(ctx))
+    return text[1:m.offset - 1] * prefix * "checksum: " * checksum * "\n" *
+           text[m.offset + ncodeunits(m.match):end]
 end
 
 function concurrent_calls(verify, fasta, gfa, tampered, fasta_checksum, gfa_checksum)
@@ -239,7 +253,10 @@ function exercise(package, library, sha, receipt, probe_receipt, gfa_fixture)
                 good; library = abi_stub, sha256 = bytes2hex(open(sha256, abi_stub)))
             @test_throws ArgumentError("expected libfhcore 0.6.0, got 9.9.9") rust_verify(
                 good; library = engine_stub, sha256 = bytes2hex(open(sha256, engine_stub)))
-            @test_throws ArgumentError verify(joinpath(dir, "unsupported.gff3"))
+            txt = path("notes.txt", text)
+            @test_throws ArgumentError("rust_verify requires a FASTA, FHP FASTA, GFA or GFF3 " *
+                                       "filename in the released Rust lane") rust_verify(
+                txt; library, sha256 = sha)
             @test verify_file(good).ok
         end
         gfa = path("reference.gfa", gfa_text)
@@ -279,6 +296,106 @@ function exercise(package, library, sha, receipt, probe_receipt, gfa_fixture)
         end
         record_case(cases, "concurrent-calls") do
             concurrency = concurrent_calls(verify, good, gfa, tampered, original_checksum, gfa_checksum)
+        end
+        # FHP FASTA and FHGFF3 through the same installed adapter (Tools-Julia #20,
+        # extending the PR #40 slice). The fixtures are the package's own
+        # digest-pinned canonical counterparts; checksum recomputation here is
+        # test-fixture construction only (the reader never writes headers).
+        # These types are profile-gated: the lane passes the bundled test-narrow
+        # profile; the no-profile surface stays exactly the FHR v0.6.0 slice.
+        verifyp(path) = rust_verify(path; library, sha256 = sha,
+                                    profile = FAIRBioHeaders.FHCORE_JULIA_FHR_PROFILE)
+        fhp_ref = joinpath(loaded, "references", "canonical-counterparts",
+                           "valid", "fhp-fasta-busco-lineage-dotted-canonical-parent.fhp.fasta")
+        fhp_text = read(fhp_ref, String)
+        fhp_checksum = only(match(r"(?m)^;~checksum: (\S+)", fhp_text).captures)
+        fhp = path("reference.fhp.fasta", fhp_text)
+        record_case(cases, "fhp-adapter") do
+            result = verifyp(fhp)
+            @test result isa VerifyResult
+            @test result.ok
+            @test result.path == fhp && result.kind == "fhp-fasta"
+            @test result.stated == result.computed == fhp_checksum
+            @test result.metadata["proteome"] == "Synthetic FHP conformance protein set"
+            @test result.metadata["derivedFrom"][1]["checksum"] ==
+                  "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+            @test isempty(result.errors) && isempty(result.not_checked)
+            zipped = FAIRBioHeaders.transcode(FAIRBioHeaders.CodecZlib.GzipCompressor,
+                                             Vector{UInt8}(codeunits(fhp_text)))
+            compressed = verifyp(path("reference.fhp.fasta.gz", zipped))
+            @test compressed.ok && compressed.stated == compressed.computed == fhp_checksum
+            parent = replace(fhp_text, ";~  checksum: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='" =>
+                                   ";~  checksum: 'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB='"; count = 1)
+            @test parent != fhp_text
+            noncanonical = verifyp(path("parent-r4.fhp.fasta", with_checksum(parent)))
+            @test !noncanonical.ok
+            @test any(s -> startswith(s, "R4.") && occursin("/derivedFrom/0/checksum", s),
+                      noncanonical.errors)
+            changed = replace(fhp_text, "MKTAYIAKQRQISFVKSHFSRQ*" => "MKTAYIAKQRQISFVKSHFSRQ."; count = 1)
+            @test changed != fhp_text
+            tampered_fhp = verifyp(path("tampered.fhp.fasta", changed))
+            @test !tampered_fhp.ok && tampered_fhp.stated == fhp_checksum
+            @test any(s -> startswith(s, "R3."), tampered_fhp.errors)
+            outside = replace(fhp_text, "/fhp/v0.6.0" => "/fhp/v0.8.0"; count = 1)
+            @test outside != fhp_text
+            unsupported = verifyp(path("outside-slice.fhp.fasta", with_checksum(outside)))
+            @test !unsupported.ok && unsupported.kind == "fhp-fasta"
+            @test any(s -> occursin("unsupported schema version", s), unsupported.not_checked)
+            # Bounded surface: without the profile the same file must report
+            # not_checked, never a pass (PR #40 discipline kept).
+            bounded = verify(fhp)
+            @test !bounded.ok
+            @test any(s -> occursin("unsupported schema version in the Julia Rust FHP-FASTA slice: v0.6.0", s),
+                      bounded.not_checked)
+            precise = ";~x-julia: [9007199254740993, 0.1, true]\n"
+            @test !occursin("x-julia", fhp_text)
+            exact = verifyp(path("exact.fhp.fasta", with_checksum(precise * fhp_text)))
+            @test exact.ok || any(s -> occursin("(rule P1)", s) || startswith(s, "SCHEMA."), exact.errors)
+            if exact.ok
+                @test exact.metadata["x-julia"][1] === 9007199254740993
+                @test exact.metadata["x-julia"][2] isa Rational{BigInt}
+            end
+        end
+        fhgff3_ref = joinpath(loaded, "references", "canonical-counterparts",
+                              "valid", "fhgff3-directives-after-header-canonical-parent.fhgff3.gff3")
+        fhgff3_bytes = read(fhgff3_ref)
+        # String(::Vector{UInt8}) takes ownership (AGENTS.md gotcha): copy first,
+        # the bytes below are written out again as fixtures.
+        fhgff3_text = String(copy(fhgff3_bytes))
+        fhgff3_checksum = only(match(r"(?m)^#~checksum: (\S+)", fhgff3_text).captures)
+        fhgff3 = path("reference.fhgff3.gff3", fhgff3_bytes)
+        record_case(cases, "fhgff3-adapter") do
+            @test startswith(fhgff3_text, "##gff-version 3")   # G1 line-1 directive
+            @test occursin("##sequence-region", fhgff3_text)   # carried directive lines
+            result = verifyp(fhgff3)
+            @test result isa VerifyResult
+            @test result.ok
+            @test result.path == fhgff3 && result.kind == "fhgff3"
+            @test result.stated == result.computed == fhgff3_checksum
+            @test isempty(result.errors) && isempty(result.not_checked)
+            @test isnothing(result.fhgm)   # the released lane never carries model evidence
+            zipped = FAIRBioHeaders.transcode(FAIRBioHeaders.CodecZlib.GzipCompressor, fhgff3_bytes)
+            compressed = verifyp(path("reference.fhgff3.gff3.gz", zipped))
+            @test compressed.ok && compressed.stated == compressed.computed == fhgff3_checksum
+            lines = split(fhgff3_text, r"\r\n|\r|\n")
+            first_feature = findfirst(l -> !startswith(l, "#") && !isempty(l), lines)
+            @test first_feature !== nothing
+            late = vcat(lines[1:first_feature],
+                        "#~documentation: a header line placed after a feature line",
+                        lines[first_feature + 1:end])
+            placement = verifyp(path("late-header.fhgff3.gff3", join(late, "\n") * "\n"))
+            @test !placement.ok
+            @test any(s -> startswith(s, "R10.") || occursin("(rule G1)", s), placement.errors)
+            bad_version = replace(fhgff3_text, "##gff-version 3" => "##gff-version 4"; count = 1)
+            @test bad_version != fhgff3_text
+            versioned = verifyp(path("bad-version.fhgff3.gff3", with_checksum_inplace(bad_version)))
+            @test !versioned.ok
+            @test any(s -> occursin("G1", s) || occursin("gff-version", s), versioned.errors)
+            outside = replace(fhgff3_text, "/fhgff3/v0.4.0" => "/fhgff3/v0.8.0"; count = 1)
+            @test outside != fhgff3_text
+            unsupported = verifyp(path("outside-slice.fhgff3.gff3", with_checksum_inplace(outside)))
+            @test !unsupported.ok && unsupported.kind == "fhgff3"
+            @test any(s -> occursin("unsupported schema version", s), unsupported.not_checked)
         end
         record_case(cases, "receipt-controls") do
             counts = Dict(name => (1, 0) for name in REQUIRED)
