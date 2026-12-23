@@ -14,12 +14,6 @@ const FHCORE_JULIA_FHR_PROFILE = "test-narrow"
 # fasta, fhp-fasta, gfa and gff3 with releases v0.3.0--v0.6.0 and no draft
 # lanes; which (type, release) pairs this package can actually confirm is
 # decided by its contract registry, below.
-const FHCORE_JULIA_FHR_RELEASES = let
-    releases = String[r for r in keys(REGISTRY["files"]) if r != "main"]
-    push!(releases, "v0.6.0")
-    Set(releases)
-end
-
 "This package bundles a contract of `type` for `release` (per `schemas/registry.json`)."
 function _bundles_contract(type::AbstractString, release::AbstractString)
     release == "main" && return false
