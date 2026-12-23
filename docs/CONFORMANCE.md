@@ -63,29 +63,39 @@ Skips are decided by the runner and printed per vector (`decided = false`);
 `test/runtests.jl` asserts zero decided failures, the expected totals and that no
 compressed vector remains undecided.
 
-## Opt-in Rust FHR FASTA/GFA coverage, separate evidence
+## Opt-in Rust released-format coverage, separate evidence
 
 The frozen native 291-vector gate remains the default `verify_file` acceptance path.
 `test/rust_verify_conformance_installed.jl` is a separate installed-package runner for
-the eligible released FHR FASTA/GFA verification fixtures. Before any Rust call it
+the eligible released byte-oriented verification fixtures (FHR FASTA/GFA, FHP FASTA
+and FHGFF3). Before any Rust call it
 partitions the pinned manifest by format, container and transport, then executes all
-154 `fasta` and `gfa` IDs through public `rust_verify` with the explicit
+228 `fasta`, `gfa`, `fhp-fasta` and `fhgff3` IDs through public `rust_verify` with the explicit
 `test-narrow` core-v0.6.0 consumer profile (current release v0.6.0, released
 v0.3.0--v0.6.0, no draft lane). The profile is opt-in; `rust_verify`'s existing
-default profile and `verify_file` behavior are unchanged.
+default profile and `verify_file` behavior are unchanged, and FHP/FHGFF3 readings
+without the profile report `not_checked`, never a pass.
+
+Retired-bytes vectors follow the same D9 retirement crosswalk the native gate
+applies (`references/retirement-crosswalk.json`, byte-verified both ways): a
+retired valid vector runs its original bytes retyped invalid under rule R4, with
+its canonical counterpart independently executed and passing through
+`rust_verify` as the predicate; any other retired vector runs its counterpart.
+69 of the 228 rows carry a D9 policy label, recorded per ID in the ledger.
 
 The measured partition is:
 
 | axis | counts |
 | --- | --- |
-| container | FASTA 98, GFA 56 |
-| transport | plain 147, gzip 5, BGZF 2 |
-| manifest disposition | valid 55, invalid 97, unsupported-version 2 |
-| citation class | w3id release 134, raw-main 10, raw-ref 4, other/unknown 2, malformed/no direct header 4 |
-| excluded | FHP FASTA 36, FHGFF3 38, JSON-LD 37, microdata 26 |
+| container | FASTA 98, GFA 56, FHP FASTA 36, FHGFF3 38 |
+| transport | plain 217, gzip 7, BGZF 4 |
+| manifest disposition | valid 87, invalid 137, unsupported-version 4 |
+| outcome after D9 | valid 57, invalid 167, unsupported 4 |
+| citation class | w3id release 202, raw-main 15, raw-ref 5, other/unknown 2, malformed/no direct header 4 |
+| excluded | JSON-LD 37, microdata 26 (serialization bindings, undecided here, not passed) |
 
-`test/reference/rust-verify-fhr-v0.6.0-ledger.json` is not the selector. It pins each
-eligible fixture digest and accepted disposition, so changed or missing fixtures and
+`test/reference/rust-verify-released-v0.6.0-ledger.json` is not the selector. It pins each
+eligible executed-file digest and accepted disposition, so changed or missing fixtures and
 accidental result drift fail before a receipt is written. Absent, zero, duplicate or
 unfinished required cases also fail. See `README.md` for the repeatable command.
 

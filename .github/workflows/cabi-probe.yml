@@ -1,8 +1,9 @@
 # Disposable C-ABI qualification probe for issues #20 / #21.
 #
 # The original qualification steps retain their own receipt. The installed
-# verification step reuses the same release library build and checks only the
-# opt-in FHR FASTA and GFA adapter. The 291-vector gate in ci.yml remains separate.
+# verification step reuses the same release library build and checks the opt-in
+# released-format adapters (FHR FASTA/GFA, FHP FASTA, FHGFF3). The 291-vector
+# gate in ci.yml remains separate.
 name: C ABI probe (qualification, not acceptance)
 
 on:
@@ -129,7 +130,7 @@ jobs:
           julia --startup-file=no --project=tools/probes/fhcore-cabi-probe \
             tools/probes/fhcore-cabi-probe/check_receipt.jl "$RECEIPT"
 
-      - name: Exercise installed Rust FASTA and GFA verification (Julia-native)
+      - name: Exercise installed Rust released-format verification (Julia-native)
         run: |
           set -euo pipefail
           stage=$(mktemp -d "$RUNNER_TEMP/julia-verify.XXXXXXXX")
@@ -150,7 +151,7 @@ jobs:
             "$FHCORE_LIB_SHA256" "$RUNNER_TEMP/fhcore/installed-verification.toml" "$RECEIPT" \
             "$GITHUB_WORKSPACE/.spec/examples/example.fhr.gfa"
 
-      - name: Exercise installed Rust FHR FASTA/GFA conformance (Julia-native)
+      - name: Exercise installed Rust released-format conformance (Julia-native)
         run: |
           set -euo pipefail
           stage=$(mktemp -d "$RUNNER_TEMP/julia-verify-conformance.XXXXXXXX")
